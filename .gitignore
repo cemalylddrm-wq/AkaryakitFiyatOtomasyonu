@@ -1,0 +1,19 @@
+# Derleme çıktıları
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio / kullanıcı ayarları
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# NuGet / paketler
+packages/
+*.nupkg
+
+# Geçici dosyalar
+*.tmp
+*.log
+Thumbs.db
