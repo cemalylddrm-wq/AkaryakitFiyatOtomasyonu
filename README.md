@@ -5,6 +5,21 @@
 > Veri Yapıları ve Yönetim Sistemleri dersi final projesi
 > Veritabanı: Microsoft SQL Server 2025 (`AkaryakitOtomasyonu`, varsayılan örnek: `.`)
 > Uygulama: C# / .NET Framework 4.8 WinForms (`SatisOtomasyonv2\`, ayrı README: [`SatisOtomasyonv2/README.md`](SatisOtomasyonv2/README.md))
+> Tek ekran uygulaması: [`AkaryakitFiyatOtomasyonu/`](AkaryakitFiyatOtomasyonu/README.md) — şehir filtreli sade fiyat panosu (ayrı README)
+
+## Ekran Görüntüleri — Akaryakıt Fiyat Otomasyonu (Tek Ekran)
+
+| Ana ekran — Şehir: Tümü (36 kayıt) | Şehir listesi (`sp_SehirListele`) |
+|---|---|
+| ![Ana ekran - Tümü](docs/screenshots/01_ana_ekran.png) | ![Şehir listesi](docs/screenshots/02_sehir_listesi.png) |
+
+| İstanbul filtresi (12 kayıt) | Ankara filtresi (6 kayıt) |
+|---|---|
+| ![İstanbul filtresi](docs/screenshots/03_istanbul_filtresi.png) | ![Ankara filtresi](docs/screenshots/05_ankara_filtresi.png) |
+
+| SP / Log Özeti | Tam ekran (1920×1080) |
+|---|---|
+| ![SP / Log Özeti](docs/screenshots/04_sp_log_ozeti.png) | ![Tam ekran](docs/screenshots/06_tam_ekran.png) |
 
 ## 0. Final Sınavı Genişletmesi – Ülkeler / Başkentler + Koyu Lacivert Tema (Plan)
 

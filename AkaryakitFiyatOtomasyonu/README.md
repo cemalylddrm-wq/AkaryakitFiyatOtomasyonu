@@ -20,6 +20,22 @@ C# tarafında inline SQL yoktur.
 - Girdi doğrulamaları, seçimsiz güncelleme/silme kontrolleri ve try-catch hata yönetimi.
 - Trigger: sıfır/negatif fiyatı engeller ve fiyat değişimini `FiyatLog` tablosuna yazar.
 
+## Ekran Görüntüleri
+
+Görüntüler depo kökündeki [`docs/screenshots/`](../docs/screenshots) klasöründedir.
+
+| Ana ekran — Şehir: Tümü (36 kayıt) | Şehir listesi (`sp_SehirListele`) |
+|---|---|
+| ![Ana ekran - Tümü](../docs/screenshots/01_ana_ekran.png) | ![Şehir listesi](../docs/screenshots/02_sehir_listesi.png) |
+
+| İstanbul filtresi (12 kayıt) | Ankara filtresi (6 kayıt) |
+|---|---|
+| ![İstanbul filtresi](../docs/screenshots/03_istanbul_filtresi.png) | ![Ankara filtresi](../docs/screenshots/05_ankara_filtresi.png) |
+
+| SP / Log Özeti | Tam ekran (1920×1080) |
+|---|---|
+| ![SP / Log Özeti](../docs/screenshots/04_sp_log_ozeti.png) | ![Tam ekran](../docs/screenshots/06_tam_ekran.png) |
+
 ## Klasör Yapısı
 
 ```
