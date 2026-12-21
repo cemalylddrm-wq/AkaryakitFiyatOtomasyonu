@@ -11,8 +11,13 @@ if errorlevel 1 (
 )
 
 echo =====================================================
-echo  AkaryakitFiyatDB kurulumu basliyor...
+echo  AkaryakitFiyatDB TAM kurulum basliyor...
+echo  DIKKAT: AkaryakitFiyatDB silinip sifirdan olusturulur.
+echo  (81 il, 93 istasyon, 558 fiyat, 6 yakit, SP'ler, trigger)
 echo  Mevcut AkaryakitOtomasyonu veritabanina dokunulmaz.
+echo.
+echo  Mevcut AkaryakitFiyatDB verinizi korumak istiyorsaniz
+echo  bu dosyayi degil, IlleriEkle.cmd dosyasini kullanin.
 echo =====================================================
 echo.
 

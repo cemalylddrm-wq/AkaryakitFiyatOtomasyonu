@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Drawing;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -8,7 +10,8 @@ using System.Windows.Forms;
 namespace AkaryakitFiyatOtomasyonu
 {
     /// <summary>
-    /// Tek ana ekran: KPI kartları, fiyat formu, JOIN'li grid ve log şeridi.
+    /// Üç ekranlı ana form:
+    ///   Fiyat Görünümü (salt okunur) • Fiyat Değişimi (CRUD) • SP / Log Özeti.
     /// Tüm veri işlemleri Db sınıfı üzerinden Stored Procedure ile yapılır.
     /// </summary>
     public partial class MainForm : Form
@@ -36,13 +39,36 @@ namespace AkaryakitFiyatOtomasyonu
 
         private const string Tumu = "Tümü";
 
-        private DataGridView _dgvFiyatlar;
-        private DataGridView _dgvLog;
-        private ComboBox _cboSehir;
-        private ComboBox _cboIstasyon;
-        private ComboBox _cboYakit;
-        private TextBox _txtFiyat;
+        // Fiyat Görünümü (salt okunur)
+        private DataGridView _dgvGorunum;
+        private ComboBox _cboGSehir;
+        private ComboBox _cboGIstasyon;
+        private ComboBox _cboGYakit;
+        private TextBox _txtGArama;
+        private Label _lblGorunumAdet;
+        private Panel _pnlGorunum;
 
+        // Fiyat Değişimi (CRUD + fark göstergesi + loglar)
+        private DataGridView _dgvDegisim;
+        private DataGridView _dgvDLog;
+        private ComboBox _cboDSehir;
+        private ComboBox _cboDIstasyon;
+        private ComboBox _cboDYakit;
+        private TextBox _txtDFiyat;
+        private Label _lblDegisimAdet;
+        private Panel _pnlDegisim;
+        private Label _lblDiffKayit;
+        private Label _lblDiffEski;
+        private Label _lblDiffOk;
+        private Label _lblDiffYeni;
+        private Label _lblDiffFark;
+        private Label _lblDiffDurum;
+
+        // SP / Log Özeti
+        private DataGridView _dgvLog;
+        private Panel _pnlOzet;
+
+        // KPI ve durum şeridi
         private Label _lblKpi1Deger;
         private Label _lblKpi2Deger;
         private Label _lblKpi3Deger;
@@ -53,12 +79,13 @@ namespace AkaryakitFiyatOtomasyonu
         private Label _lblSonIslem;
         private Label _lblSpDurum;
 
-        private Panel _pnlOzet;
-        private Button _btnMenuFiyat;
+        // Sol menü
+        private Button _btnMenuGorunum;
+        private Button _btnMenuDegisim;
         private Button _btnMenuOzet;
-        private Button _btnMenuYenile;
 
         private int _seciliFiyatId;
+        private decimal? _seciliFiyat;
         private bool _yukleniyor;
 
         public MainForm()
@@ -88,10 +115,24 @@ namespace AkaryakitFiyatOtomasyonu
                 _lblBaglanti.Text = "●  Bağlı  •  " + sunucu;
                 _lblBaglanti.ForeColor = Tema.Green;
 
-                SehirleriYukle();
-                IstasyonlariYukle(SeciliSehir());
-                YakitlariYukle();
-                FiyatlariYukle();
+                bool eski = _yukleniyor;
+                _yukleniyor = true;
+                try
+                {
+                    SehirleriYukle(_cboGSehir);
+                    SehirleriYukle(_cboDSehir);
+                    IstasyonlariYukle(_cboGIstasyon, SeciliSehir(_cboGSehir), 0, "Tüm istasyonlar");
+                    IstasyonlariYukle(_cboDIstasyon, SeciliSehir(_cboDSehir));
+                    YakitlariYukle(_cboGYakit, 0, "Tüm yakıtlar");
+                    YakitlariYukle(_cboDYakit);
+                }
+                finally
+                {
+                    _yukleniyor = eski;
+                }
+
+                GorunumYukle();
+                DegisimYukle();
                 OzetYukle();
                 LoglariYukle();
                 FormuTemizle(false);
@@ -109,33 +150,35 @@ namespace AkaryakitFiyatOtomasyonu
         }
 
         /// <summary>Şehir listesini doldurur; "Tümü" ilk seçenektir ve seçim korunur.</summary>
-        private void SehirleriYukle()
+        private void SehirleriYukle(ComboBox cbo)
         {
-            string onceki = _cboSehir.SelectedItem as string;
+            if (cbo == null) return;
+
+            string onceki = cbo.SelectedItem as string;
             var dt = Db.Listele("sp_SehirListele");
 
             bool eski = _yukleniyor;
             _yukleniyor = true;
             try
             {
-                _cboSehir.BeginUpdate();
+                cbo.BeginUpdate();
                 try
                 {
-                    _cboSehir.Items.Clear();
-                    _cboSehir.Items.Add(Tumu);
+                    cbo.Items.Clear();
+                    cbo.Items.Add(Tumu);
                     foreach (DataRow r in dt.Rows)
                     {
                         string sehir = Convert.ToString(r["Sehir"]);
-                        if (sehir.Length > 0 && !_cboSehir.Items.Contains(sehir))
-                            _cboSehir.Items.Add(sehir);
+                        if (sehir.Length > 0 && !cbo.Items.Contains(sehir))
+                            cbo.Items.Add(sehir);
                     }
 
-                    int idx = onceki == null ? 0 : _cboSehir.Items.IndexOf(onceki);
-                    _cboSehir.SelectedIndex = idx >= 0 ? idx : 0;
+                    int idx = onceki == null ? 0 : cbo.Items.IndexOf(onceki);
+                    cbo.SelectedIndex = idx >= 0 ? idx : 0;
                 }
                 finally
                 {
-                    _cboSehir.EndUpdate();
+                    cbo.EndUpdate();
                 }
             }
             finally
@@ -145,48 +188,34 @@ namespace AkaryakitFiyatOtomasyonu
         }
 
         /// <summary>Seçili şehir filtresini döndürür; "Tümü" için null.</summary>
-        private string SeciliSehir()
+        private string SeciliSehir(ComboBox cbo)
         {
-            string sehir = _cboSehir.SelectedItem as string;
+            if (cbo == null) return null;
+            string sehir = cbo.SelectedItem as string;
             return string.IsNullOrEmpty(sehir) || sehir == Tumu ? null : sehir;
         }
 
-        /// <summary>Kullanıcı şehir seçtiğinde istasyonları ve gridi o şehre göre yeniler.</summary>
-        private void SehirDegisti()
+        private static int SeciliId(ComboBox cbo)
         {
-            if (_yukleniyor) return;
+            if (cbo == null || cbo.SelectedIndex <= 0 || cbo.SelectedValue == null)
+                return 0;
 
-            try
-            {
-                string sehir = SeciliSehir();
-                bool eski = _yukleniyor;
-                _yukleniyor = true;
-                try
-                {
-                    IstasyonlariYukle(sehir);
-                    FiyatlariYukle();
-                    FormuTemizle(false);
-                }
-                finally
-                {
-                    _yukleniyor = eski;
-                }
-            }
-            catch (Exception ex)
-            {
-                Hata(ex);
-            }
+            int id;
+            return int.TryParse(Convert.ToString(cbo.SelectedValue), out id) ? id : 0;
         }
 
-        private void IstasyonlariYukle(string sehir, int secilecekId = 0)
+        private void IstasyonlariYukle(ComboBox cbo, string sehir, int secilecekId = 0,
+            string bosMetin = "— İstasyon seçin —")
         {
+            if (cbo == null) return;
+
             DataTable dt = sehir == null
                 ? Db.Listele("sp_IstasyonListele")
                 : Db.Listele("sp_IstasyonListele", Db.P("@Sehir", sehir));
 
             var bos = dt.NewRow();
             bos["IstasyonId"] = 0;
-            bos["IstasyonAdi"] = "— İstasyon seçin —";
+            bos["IstasyonAdi"] = bosMetin;
             bos["Sehir"] = "";
             dt.Rows.InsertAt(bos, 0);
 
@@ -194,11 +223,11 @@ namespace AkaryakitFiyatOtomasyonu
             _yukleniyor = true;
             try
             {
-                _cboIstasyon.DataSource = dt;
-                _cboIstasyon.DisplayMember = "IstasyonAdi";
-                _cboIstasyon.ValueMember = "IstasyonId";
-                _cboIstasyon.SelectedIndex = 0;
-                if (secilecekId > 0) ComboSec(_cboIstasyon, secilecekId);
+                cbo.DataSource = dt;
+                cbo.DisplayMember = "IstasyonAdi";
+                cbo.ValueMember = "IstasyonId";
+                cbo.SelectedIndex = 0;
+                if (secilecekId > 0) ComboSec(cbo, secilecekId);
             }
             finally
             {
@@ -206,22 +235,26 @@ namespace AkaryakitFiyatOtomasyonu
             }
         }
 
-        private void YakitlariYukle()
+        private void YakitlariYukle(ComboBox cbo, int secilecekId = 0,
+            string bosMetin = "— Yakıt türü seçin —")
         {
+            if (cbo == null) return;
+
             var dt = Db.Listele("sp_YakitListele");
             var bos = dt.NewRow();
             bos["YakitId"] = 0;
-            bos["YakitAdi"] = "— Yakıt türü seçin —";
+            bos["YakitAdi"] = bosMetin;
             dt.Rows.InsertAt(bos, 0);
 
             bool eski = _yukleniyor;
             _yukleniyor = true;
             try
             {
-                _cboYakit.DataSource = dt;
-                _cboYakit.DisplayMember = "YakitAdi";
-                _cboYakit.ValueMember = "YakitId";
-                _cboYakit.SelectedIndex = 0;
+                cbo.DataSource = dt;
+                cbo.DisplayMember = "YakitAdi";
+                cbo.ValueMember = "YakitId";
+                cbo.SelectedIndex = 0;
+                if (secilecekId > 0) ComboSec(cbo, secilecekId);
             }
             finally
             {
@@ -229,26 +262,20 @@ namespace AkaryakitFiyatOtomasyonu
             }
         }
 
-        private void FiyatlariYukle()
+        /// <summary>Fiyat gridlerinin ortak SP çağrısı; boş filtreler gönderilmez.</summary>
+        private DataTable FiyatTablosu(string sehir, int yakitId, int istasyonId, string arama)
         {
-            string sehir = SeciliSehir();
-            DataTable dt = sehir == null
-                ? Db.Listele("sp_FiyatListele")
-                : Db.Listele("sp_FiyatListele", Db.P("@Sehir", sehir));
+            var parametreler = new List<SqlParameter>();
+            if (!string.IsNullOrWhiteSpace(sehir))
+                parametreler.Add(Db.P("@Sehir", sehir));
+            if (yakitId > 0)
+                parametreler.Add(Db.P("@YakitId", yakitId));
+            if (istasyonId > 0)
+                parametreler.Add(Db.P("@IstasyonId", istasyonId));
+            if (!string.IsNullOrWhiteSpace(arama))
+                parametreler.Add(Db.P("@Arama", arama.Trim()));
 
-            bool eski = _yukleniyor;
-            _yukleniyor = true;
-            try
-            {
-                _dgvFiyatlar.DataSource = dt;
-                _dgvFiyatlar.ClearSelection();
-                _dgvFiyatlar.CurrentCell = null;
-                _seciliFiyatId = 0;
-            }
-            finally
-            {
-                _yukleniyor = eski;
-            }
+            return Db.Listele("sp_FiyatListele", parametreler.ToArray());
         }
 
         private void OzetYukle()
@@ -278,10 +305,19 @@ namespace AkaryakitFiyatOtomasyonu
         private void LoglariYukle()
         {
             var dt = Db.Listele("sp_LogOzeti");
+
             if (_dgvLog != null)
             {
                 _dgvLog.DataSource = dt;
                 _dgvLog.ClearSelection();
+                _dgvLog.CurrentCell = null;
+            }
+
+            if (_dgvDLog != null)
+            {
+                _dgvDLog.DataSource = dt.Copy();
+                _dgvDLog.ClearSelection();
+                _dgvDLog.CurrentCell = null;
             }
 
             if (dt.Rows.Count > 0)
@@ -299,330 +335,7 @@ namespace AkaryakitFiyatOtomasyonu
                 _lblSonIslem.Text = "Trigger hazır • Henüz fiyat değişikliği yok.";
                 _lblSonIslem.ForeColor = Tema.Muted;
             }
-            _lblSpDurum.Text = "SP: sp_FiyatListele  •  Trigger aktif";
-        }
-
-        /* ---------------- Form işlemleri ---------------- */
-
-        private bool GirdileriAl(out int istasyonId, out int yakitId, out decimal fiyat)
-        {
-            istasyonId = 0;
-            yakitId = 0;
-            fiyat = 0m;
-
-            if (_cboIstasyon.SelectedIndex <= 0 || _cboIstasyon.SelectedValue == null)
-            {
-                Uyari("Lütfen bir istasyon seçin.");
-                _cboIstasyon.Focus();
-                return false;
-            }
-
-            if (_cboYakit.SelectedIndex <= 0 || _cboYakit.SelectedValue == null)
-            {
-                Uyari("Lütfen bir yakıt türü seçin.");
-                _cboYakit.Focus();
-                return false;
-            }
-
-            istasyonId = Convert.ToInt32(_cboIstasyon.SelectedValue);
-            yakitId = Convert.ToInt32(_cboYakit.SelectedValue);
-
-            string metin = _txtFiyat.Text.Trim().Replace("₺", "").Replace(" ", "");
-            if (metin.Length == 0)
-            {
-                Uyari("Fiyat alanı boş bırakılamaz.");
-                _txtFiyat.Focus();
-                return false;
-            }
-
-            // 42.50 yazılırsa Türkçe ondalık ayırıcıya çevir.
-            if (metin.Contains(".") && !metin.Contains(","))
-                metin = metin.Replace('.', ',');
-
-            if (!decimal.TryParse(metin, NumberStyles.Number, _tr, out fiyat))
-            {
-                Uyari("Fiyat sayısal bir değer olmalıdır. Örnek: 42,50");
-                _txtFiyat.Focus();
-                return false;
-            }
-
-            if (fiyat <= 0)
-            {
-                Uyari("Fiyat sıfırdan büyük olmalıdır.");
-                _txtFiyat.Focus();
-                return false;
-            }
-
-            if (fiyat > 9999999.99m)
-            {
-                Uyari("Fiyat çok büyük. Lütfen daha küçük bir değer girin.");
-                _txtFiyat.Focus();
-                return false;
-            }
-
-            return true;
-        }
-
-        private void Ekle()
-        {
-            int istasyonId, yakitId;
-            decimal fiyat;
-            if (!GirdileriAl(out istasyonId, out yakitId, out fiyat)) return;
-
-            try
-            {
-                object sonuc = Db.TekDeger("sp_FiyatEkle",
-                    Db.P("@IstasyonId", istasyonId),
-                    Db.P("@YakitId", yakitId),
-                    Db.P("@Fiyat", fiyat));
-
-                int yeniId = sonuc == null ? 0 : Convert.ToInt32(sonuc);
-                FiyatlariYukle();
-                OzetYukle();
-                LoglariYukle();
-                FormuTemizle(false);
-                if (yeniId > 0) SatirSec(yeniId);
-                Durum("Yeni fiyat kaydı eklendi.", Tema.Green);
-            }
-            catch (Exception ex)
-            {
-                Hata(ex);
-            }
-        }
-
-        private void Guncelle()
-        {
-            if (_seciliFiyatId <= 0)
-            {
-                Uyari("Güncellemek için tablodan bir fiyat kaydı seçin.");
-                return;
-            }
-
-            int istasyonId, yakitId;
-            decimal fiyat;
-            if (!GirdileriAl(out istasyonId, out yakitId, out fiyat)) return;
-
-            int seciliId = _seciliFiyatId;
-            try
-            {
-                Db.Calistir("sp_FiyatGuncelle",
-                    Db.P("@FiyatId", seciliId),
-                    Db.P("@IstasyonId", istasyonId),
-                    Db.P("@YakitId", yakitId),
-                    Db.P("@Fiyat", fiyat));
-
-                FiyatlariYukle();
-                OzetYukle();
-                LoglariYukle();
-                SatirSec(seciliId);
-                Durum("Fiyat güncellendi. Trigger eski → yeni değeri loga yazdı.", Tema.Green);
-            }
-            catch (Exception ex)
-            {
-                Hata(ex);
-            }
-        }
-
-        private void Sil()
-        {
-            if (_seciliFiyatId <= 0)
-            {
-                Uyari("Silmek için tablodan bir fiyat kaydı seçin.");
-                return;
-            }
-
-            int seciliId = _seciliFiyatId;
-            string ozet = "";
-            if (_dgvFiyatlar.SelectedRows.Count > 0)
-            {
-                var row = _dgvFiyatlar.SelectedRows[0];
-                ozet = Convert.ToString(row.Cells["IstasyonAdi"].Value) + " • " +
-                       Convert.ToString(row.Cells["YakitAdi"].Value);
-            }
-
-            var cevap = MessageBox.Show(this,
-                "Seçili fiyat kaydı silinsin mi?\n\n" + ozet,
-                "Silme Onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (cevap != DialogResult.Yes) return;
-
-            try
-            {
-                Db.Calistir("sp_FiyatSil", Db.P("@FiyatId", seciliId));
-                FiyatlariYukle();
-                OzetYukle();
-                LoglariYukle();
-                FormuTemizle(false);
-                Durum("Fiyat kaydı silindi.", Tema.Red);
-            }
-            catch (Exception ex)
-            {
-                Hata(ex);
-            }
-        }
-
-        private void Temizle()
-        {
-            try
-            {
-                bool eski = _yukleniyor;
-                _yukleniyor = true;
-                try
-                {
-                    if (_cboSehir.Items.Count > 0 && _cboSehir.SelectedIndex != 0)
-                    {
-                        _cboSehir.SelectedIndex = 0; // Tümü
-                        IstasyonlariYukle(SeciliSehir());
-                        FiyatlariYukle();
-                    }
-                    FormuTemizle(false);
-                }
-                finally
-                {
-                    _yukleniyor = eski;
-                }
-            }
-            catch (Exception ex)
-            {
-                Hata(ex);
-                return;
-            }
-
-            Durum("Form temizlendi.", Tema.Muted);
-            _txtFiyat.Focus();
-        }
-
-        private void FormuTemizle(bool mesaj)
-        {
-            bool eski = _yukleniyor;
-            _yukleniyor = true;
-            try
-            {
-                if (_cboIstasyon.Items.Count > 0) _cboIstasyon.SelectedIndex = 0;
-                if (_cboYakit.Items.Count > 0) _cboYakit.SelectedIndex = 0;
-                _txtFiyat.Clear();
-                _dgvFiyatlar.ClearSelection();
-                _dgvFiyatlar.CurrentCell = null;
-                _seciliFiyatId = 0;
-            }
-            finally
-            {
-                _yukleniyor = eski;
-            }
-
-            if (mesaj) Durum("Form temizlendi.", Tema.Muted);
-        }
-
-        /* ---------------- Grid seçimi ---------------- */
-
-        private void GridSecimDegisti()
-        {
-            if (_yukleniyor) return;
-
-            if (_dgvFiyatlar.SelectedRows.Count == 0)
-            {
-                _seciliFiyatId = 0;
-                return;
-            }
-
-            DataGridViewRow row = _dgvFiyatlar.SelectedRows[0];
-            int fiyatId = Convert.ToInt32(row.Cells["FiyatId"].Value);
-            int istasyonId = Convert.ToInt32(row.Cells["IstasyonId"].Value);
-            int yakitId = Convert.ToInt32(row.Cells["YakitId"].Value);
-            string sehir = Convert.ToString(row.Cells["Sehir"].Value);
-            string fiyatMetni = Convert.ToDecimal(row.Cells["Fiyat"].Value).ToString("N2", _tr);
-
-            string oncekiSehir = SeciliSehir();
-            bool sehirDegisecek = !string.Equals(oncekiSehir, sehir, StringComparison.Ordinal);
-
-            bool eski = _yukleniyor;
-            _yukleniyor = true;
-            try
-            {
-                _seciliFiyatId = fiyatId;
-
-                if (sehirDegisecek)
-                {
-                    int sehirIdx = _cboSehir.Items.IndexOf(sehir);
-                    if (sehirIdx >= 0) _cboSehir.SelectedIndex = sehirIdx;
-                    IstasyonlariYukle(sehir, istasyonId);
-                }
-                else
-                {
-                    ComboSec(_cboIstasyon, istasyonId);
-                }
-
-                ComboSec(_cboYakit, yakitId);
-                _txtFiyat.Text = fiyatMetni;
-            }
-            finally
-            {
-                _yukleniyor = eski;
-            }
-
-            // Gridin SelectionChanged olayı içinde DataSource değiştirmemek için
-            // şehir filtresi bir sonraki mesaj döngüsünde uygulanır ve satır yeniden seçilir.
-            if (sehirDegisecek && IsHandleCreated && !IsDisposed)
-                BeginInvoke(new Action(() => GridFiltreleVeSec(fiyatId)));
-        }
-
-        private void GridFiltreleVeSec(int fiyatId)
-        {
-            if (IsDisposed || !IsHandleCreated) return;
-
-            try
-            {
-                bool eski = _yukleniyor;
-                _yukleniyor = true;
-                try
-                {
-                    FiyatlariYukle();
-                    _seciliFiyatId = fiyatId;
-                    SatirSec(fiyatId);
-                }
-                finally
-                {
-                    _yukleniyor = eski;
-                }
-            }
-            catch (Exception ex)
-            {
-                Hata(ex);
-            }
-        }
-
-        private static void ComboSec(ComboBox cbo, object deger)
-        {
-            if (deger == null || deger == DBNull.Value)
-            {
-                if (cbo.Items.Count > 0) cbo.SelectedIndex = 0;
-                return;
-            }
-
-            int id = Convert.ToInt32(deger);
-            for (int i = 0; i < cbo.Items.Count; i++)
-            {
-                var drv = cbo.Items[i] as DataRowView;
-                if (drv != null && Convert.ToInt32(drv[cbo.ValueMember]) == id)
-                {
-                    cbo.SelectedIndex = i;
-                    return;
-                }
-            }
-            if (cbo.Items.Count > 0) cbo.SelectedIndex = 0;
-        }
-
-        private void SatirSec(int fiyatId)
-        {
-            foreach (DataGridViewRow row in _dgvFiyatlar.Rows)
-            {
-                if (row.Cells["FiyatId"].Value == null) continue;
-                if (Convert.ToInt32(row.Cells["FiyatId"].Value) != fiyatId) continue;
-
-                _dgvFiyatlar.ClearSelection();
-                _dgvFiyatlar.CurrentCell = row.Cells["IstasyonAdi"];
-                row.Selected = true;
-                return;
-            }
+            _lblSpDurum.Text = "SP: sp_FiyatListele / sp_LogOzeti  •  Trigger aktif";
         }
 
         /* ---------------- Küçük yardımcılar ---------------- */
@@ -649,6 +362,45 @@ namespace AkaryakitFiyatOtomasyonu
             string mesaj = Db.HataMesaji(ex);
             Durum(mesaj, Tema.Red);
             MessageBox.Show(this, mesaj, "İşlem Başarısız", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private static void ComboSec(ComboBox cbo, object deger)
+        {
+            if (cbo == null) return;
+
+            if (deger == null || deger == DBNull.Value)
+            {
+                if (cbo.Items.Count > 0) cbo.SelectedIndex = 0;
+                return;
+            }
+
+            int id = Convert.ToInt32(deger);
+            for (int i = 0; i < cbo.Items.Count; i++)
+            {
+                var drv = cbo.Items[i] as DataRowView;
+                if (drv != null && Convert.ToInt32(drv[cbo.ValueMember]) == id)
+                {
+                    cbo.SelectedIndex = i;
+                    return;
+                }
+            }
+            if (cbo.Items.Count > 0) cbo.SelectedIndex = 0;
+        }
+
+        private static void SatirSec(DataGridView dgv, int fiyatId)
+        {
+            if (dgv == null) return;
+
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Cells["FiyatId"].Value == null) continue;
+                if (Convert.ToInt32(row.Cells["FiyatId"].Value) != fiyatId) continue;
+
+                dgv.ClearSelection();
+                dgv.CurrentCell = row.Cells["IstasyonAdi"];
+                row.Selected = true;
+                return;
+            }
         }
     }
 }

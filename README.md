@@ -7,18 +7,30 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 
 | Klasör | Uygulama | Veritabanı | README |
 |---|---|---|---|
-| `AkaryakitFiyatOtomasyonu/` | Tek ekran sade fiyat panosu: **Şehir filtresi**, İstasyon / Yakıt / Fiyat, Ekle–Güncelle–Sil, SP / Log Özeti | `AkaryakitFiyatDB` | [README](AkaryakitFiyatOtomasyonu/README.md) |
+| `AkaryakitFiyatOtomasyonu/` | Üç ekranlı koyu tema: **Fiyat Görünümü** (salt görüntüleme; şehir / istasyon / yakıt filtreleri + arama), **Fiyat Değişimi** (Ekle–Güncelle–Sil, eski → yeni fark göstergesi, son `FiyatLog`), **SP / Log Özeti**; 81 il, 93 istasyon, 558 fiyat | `AkaryakitFiyatDB` | [README](AkaryakitFiyatOtomasyonu/README.md) |
 | `SatisOtomasyonv2/` | Geniş panel: BPET Fiyat Panosu (81 il + 23 başkent, 6 yakıt sütunu), 10 form, zam/indirim, sevkiyat ve fiyat geçmişi | `AkaryakitOtomasyonu` | [README](SatisOtomasyonv2/README.md) |
 
-## Ekran Görüntüleri — Akaryakıt Fiyat Otomasyonu (Tek Ekran)
+## Ekran Görüntüleri — Akaryakıt Fiyat Otomasyonu
 
-| Ana ekran (Tümü) | Şehir listesi | İstanbul filtresi |
+| Fiyat Görünümü (558 kayıt) | İstanbul / Shell Kadıköy / Motorin | Burdur filtresi (12 kayıt) |
 |---|---|---|
-| ![Ana ekran](docs/screenshots/01_ana_ekran.png) | ![Şehir listesi](docs/screenshots/02_sehir_listesi.png) | ![İstanbul filtresi](docs/screenshots/03_istanbul_filtresi.png) |
+| ![Fiyat Görünümü](docs/screenshots/01_gorunum.png) | ![İstanbul - Shell Kadıköy - Motorin](docs/screenshots/02_gorunum_istanbul_filtresi.png) | ![Burdur filtresi](docs/screenshots/03_gorunum_burdur.png) |
 
-| Ankara filtresi | SP / Log Özeti | Tam ekran |
+| Fiyat Değişimi — boş form | Fiyat Değişimi — fark göstergesi | Fiyat Değişimi — güncelleme + FiyatLog |
 |---|---|---|
-| ![Ankara filtresi](docs/screenshots/05_ankara_filtresi.png) | ![SP / Log Özeti](docs/screenshots/04_sp_log_ozeti.png) | ![Tam ekran](docs/screenshots/06_tam_ekran.png) |
+| ![Fiyat Değişimi boş](docs/screenshots/04_degisim_bos.png) | ![Fark göstergesi](docs/screenshots/06_degisim_fark.png) | ![Güncelleme ve FiyatLog](docs/screenshots/07_degisim_guncellendi.png) |
+
+| Fiyat Değişimi — seçili kayıt | SP / Log Özeti |
+|---|---|
+| ![Fiyat Değişimi seçili](docs/screenshots/05_degisim_secili.png) | ![SP / Log Özeti](docs/screenshots/08_sp_log_ozeti.png) |
+
+## Veritabanı Özeti (`AkaryakitFiyatDB`)
+
+- **4 tablo:** `YakitTurleri`, `Istasyonlar`, `FiyatKayitlari`, `FiyatLog`
+- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti`
+- **1 trigger:** `trg_FiyatKayitlari_Kontrol` — fiyat ≤ 0 engeli, UPDATE'te `FiyatLog` kaydı (değişmedi)
+- **Örnek veri:** 81 il, 93 istasyon (81 il merkezi + 12 ek istasyon), 6 yakıt, 558 fiyat kaydı
+- **Mevcut veriyi koruma:** `IlleriEkle.cmd` (`04_StoredProcedures.sql` + `07_SehirleriEkle.sql`, idempotent; mevcut fiyat ve loglara dokunmaz)
 
 ## Veritabanı Özeti (`AkaryakitOtomasyonu`)
 
@@ -33,23 +45,27 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 Gereksinim: SQL Server (yerel örnek `.`) ve .NET Framework 4.8.
 
 ```bat
-:: Tek ekran uygulama – veritabanı + derleme
+:: Akaryakıt Fiyat Otomasyonu – temiz kurulum (DB sıfırlanır) + derleme
 cd AkaryakitFiyatOtomasyonu
 sqlcmd -S "." -E -C -I -f 65001 -b -i "Database\00_RunAll.sql"
 dotnet build AkaryakitFiyatOtomasyonu.csproj
 
 :: Geniş panel – veritabanı + derleme (proje kökünde)
 cd ..
-sqlcmd -S "." -E -C -f 65001 -b -i "Database\00_RunAll.sql"
+sqlcmd -S "." -E -C -I -f 65001 -b -i "Database\00_RunAll.sql"
 dotnet build SatisOtomasyonv2\SatisOtomasyonv2.csproj
 ```
 
 > `00_RunAll.sql` ilgili veritabanını silip sıfırdan kurar. Ayrıntılı adımlar, bağlantı ayarları ve test notları için uygulama README'lerine bakın.
+>
+> **Mevcut `AkaryakitFiyatDB` verisini silmeden güncellemek için:** `AkaryakitFiyatOtomasyonu\IlleriEkle.cmd`
+> dosyasını çalıştırın (SP güncellemesi + 81 il / 12 ek istasyon / eksik fiyatlar; idempotent, mevcut fiyat ve
+> `FiyatLog` kayıtları korunur). Yeni kurulum için `AkaryakitFiyatOtomasyonu\Kurulum.cmd` kullanılabilir.
 
 ## Depo Yapısı
 
 ```text
-AkaryakitFiyatOtomasyonu/   Tek ekran uygulama + kendi Database scriptleri
+AkaryakitFiyatOtomasyonu/   Üç ekranlı uygulama + kendi Database scriptleri (01..07)
 SatisOtomasyonv2/           Geniş panel uygulaması
 Database/                   AkaryakitOtomasyonu SQL scriptleri
 sql/                        EticaretSatisDB (e-ticaret) SQL alıştırmaları

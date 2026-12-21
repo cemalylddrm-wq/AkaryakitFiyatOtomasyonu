@@ -66,7 +66,7 @@ namespace AkaryakitFiyatOtomasyonu
 
             var lblSp = new Label
             {
-                Text = "Çekirdek SP'ler:  sp_FiyatListele  •  sp_FiyatEkle  •  sp_FiyatGuncelle  •  sp_FiyatSil  •  sp_DashboardOzet",
+                Text = "sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama)  •  sp_FiyatEkle  •  sp_FiyatGuncelle  •  sp_FiyatSil  •  sp_DashboardOzet",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Tema.Muted,
@@ -87,7 +87,7 @@ namespace AkaryakitFiyatOtomasyonu
 
             _dgvLog = new DataGridView { Dock = DockStyle.Fill };
             GridStil(_dgvLog, true);
-            LogKolonlariKur();
+            LogKolonlariKur(_dgvLog);
 
             tl.Controls.Add(ust, 0, 0);
             tl.Controls.Add(lblSp, 0, 1);
@@ -98,22 +98,22 @@ namespace AkaryakitFiyatOtomasyonu
             ebeveyn.Controls.Add(_pnlOzet);
         }
 
-        private void LogKolonlariKur()
+        private void LogKolonlariKur(DataGridView dgv)
         {
-            _dgvLog.Columns.Clear();
-            _dgvLog.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Clear();
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "LogId", DataPropertyName = "LogId", Visible = false
             });
-            _dgvLog.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "FiyatId", DataPropertyName = "FiyatId", Visible = false
             });
-            _dgvLog.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "IstasyonId", DataPropertyName = "IstasyonId", Visible = false
             });
-            _dgvLog.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "YakitId", DataPropertyName = "YakitId", Visible = false
             });
@@ -123,7 +123,7 @@ namespace AkaryakitFiyatOtomasyonu
                 Name = "LogTarihi",
                 DataPropertyName = "LogTarihi",
                 HeaderText = "Zaman",
-                FillWeight = 24
+                FillWeight = 26
             };
             zaman.DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
             zaman.DefaultCellStyle.FormatProvider = _tr;
@@ -133,21 +133,21 @@ namespace AkaryakitFiyatOtomasyonu
                 Name = "IstasyonAdi",
                 DataPropertyName = "IstasyonAdi",
                 HeaderText = "İstasyon",
-                FillWeight = 30
+                FillWeight = 27
             };
             var yakit = new DataGridViewTextBoxColumn
             {
                 Name = "YakitAdi",
                 DataPropertyName = "YakitAdi",
                 HeaderText = "Yakıt",
-                FillWeight = 18
+                FillWeight = 17
             };
             var eski = new DataGridViewTextBoxColumn
             {
                 Name = "EskiFiyat",
                 DataPropertyName = "EskiFiyat",
                 HeaderText = "Eski (₺)",
-                FillWeight = 14
+                FillWeight = 15
             };
             eski.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             eski.DefaultCellStyle.Format = "N2";
@@ -158,13 +158,13 @@ namespace AkaryakitFiyatOtomasyonu
                 Name = "YeniFiyat",
                 DataPropertyName = "YeniFiyat",
                 HeaderText = "Yeni (₺)",
-                FillWeight = 14
+                FillWeight = 15
             };
             yeni.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             yeni.DefaultCellStyle.Format = "N2";
             yeni.DefaultCellStyle.FormatProvider = _tr;
 
-            _dgvLog.Columns.AddRange(zaman, istasyon, yakit, eski, yeni);
+            dgv.Columns.AddRange(zaman, istasyon, yakit, eski, yeni);
         }
 
         private void OzetGoster()
@@ -186,7 +186,7 @@ namespace AkaryakitFiyatOtomasyonu
         private void OzetKapat()
         {
             if (_pnlOzet != null) _pnlOzet.Visible = false;
-            MenuSec(_btnMenuFiyat);
+            GorunumGoster();
         }
     }
 }

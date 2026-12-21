@@ -5,7 +5,7 @@ using System.Windows.Forms;
 namespace AkaryakitFiyatOtomasyonu
 {
     /// <summary>
-    /// Tek ekranlı uygulamanın renk, font ve küçük kontrol yardımcıları.
+    /// Üç ekranlı uygulamanın renk, font ve küçük kontrol yardımcıları.
     /// Tüm formlar aynı koyu lacivert / turuncu paleti kullanır.
     /// </summary>
     internal static class Tema

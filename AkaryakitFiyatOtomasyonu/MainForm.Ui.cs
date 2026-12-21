@@ -126,22 +126,22 @@ namespace AkaryakitFiyatOtomasyonu
                 AutoSize = true,
                 BackColor = Tema.Header
             };
-            var lblMenu = Tema.Etiket("MENÜ", 8f, Tema.Muted, FontStyle.Bold);
+            var lblMenu = Tema.Etiket("EKRANLAR", 8f, Tema.Muted, FontStyle.Bold);
             lblMenu.Margin = new Padding(4, 0, 0, 10);
             akis.Controls.Add(lblMenu);
 
-            _btnMenuFiyat = Tema.MenuButonu("Fiyat Ekranı", true);
+            _btnMenuGorunum = Tema.MenuButonu("Fiyat Görünümü", true);
+            _btnMenuDegisim = Tema.MenuButonu("Fiyat Değişimi", false);
             _btnMenuOzet = Tema.MenuButonu("SP / Log Özeti", false);
-            _btnMenuYenile = Tema.MenuButonu("Yenile", false);
-            akis.Controls.Add(_btnMenuFiyat);
+            akis.Controls.Add(_btnMenuGorunum);
+            akis.Controls.Add(_btnMenuDegisim);
             akis.Controls.Add(_btnMenuOzet);
-            akis.Controls.Add(_btnMenuYenile);
 
-            _btnMenuFiyat.Click += (s, e) => OzetKapat();
+            _btnMenuGorunum.Click += (s, e) => GorunumGoster();
+            _btnMenuDegisim.Click += (s, e) => DegisimGoster();
             _btnMenuOzet.Click += (s, e) => OzetGoster();
-            _btnMenuYenile.Click += (s, e) => VerileriYukle();
 
-            var alt = Tema.Etiket("Tek ekran  •  v1.0", 8f, Tema.Muted);
+            var alt = Tema.Etiket("3 ekran  •  v1.1", 8f, Tema.Muted);
             alt.AutoSize = false;
             alt.Dock = DockStyle.Bottom;
             alt.Height = 28;
@@ -165,19 +165,26 @@ namespace AkaryakitFiyatOtomasyonu
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 4,
+                RowCount = 3,
                 BackColor = Tema.Bg,
                 Margin = new Padding(0)
             };
-            ana.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
-            ana.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+            ana.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
             ana.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             ana.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
 
+            var ekranlar = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Tema.Bg,
+                Margin = new Padding(0)
+            };
+            ekranlar.Controls.Add(DegisimOlustur());
+            ekranlar.Controls.Add(GorunumOlustur());
+
             ana.Controls.Add(KpiOlustur(), 0, 0);
-            ana.Controls.Add(FormOlustur(), 0, 1);
-            ana.Controls.Add(GridOlustur(), 0, 2);
-            ana.Controls.Add(LogOlustur(), 0, 3);
+            ana.Controls.Add(ekranlar, 0, 1);
+            ana.Controls.Add(LogOlustur(), 0, 2);
 
             icerik.Controls.Add(ana);
             OzetOlustur(icerik);
@@ -200,7 +207,7 @@ namespace AkaryakitFiyatOtomasyonu
             Label alt;
             var k1 = KpiKart("İSTASYON SAYISI", Tema.Accent, "Aktif istasyon", out _lblKpi1Deger, out alt);
             var k2 = KpiKart("YAKIT TÜRÜ SAYISI", Color.FromArgb(56, 189, 248), "Tanımlı yakıt", out _lblKpi2Deger, out alt);
-            var k3 = KpiKart("ORTALAMA GÜNCEL FİYAT (₺)", Tema.Green, "Tüm kayıtların ortalaması", out _lblKpi3Deger, out alt);
+            var k3 = KpiKart("ORTALAMA FİYAT (₺)", Tema.Green, "Tüm kayıtların ortalaması", out _lblKpi3Deger, out alt);
             var k4 = KpiKart("SON GÜNCELLEME TARİHİ", Color.FromArgb(167, 139, 250), "Kayıt bekleniyor", out _lblKpi4Deger, out _lblKpi4Alt);
             _lblKpi4Deger.Font = Tema.Font(15f, FontStyle.Bold);
 
@@ -250,7 +257,7 @@ namespace AkaryakitFiyatOtomasyonu
             };
             govde.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
             govde.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            govde.RowStyles.Add(new RowStyle(SizeType.Absolute, 16));
+            govde.RowStyles.Add(new RowStyle(SizeType.Absolute, 19));
 
             var lblBaslik = new Label
             {
@@ -292,107 +299,6 @@ namespace AkaryakitFiyatOtomasyonu
             return kart;
         }
 
-        private Control FormOlustur()
-        {
-            var kart = Tema.Kart();
-            kart.Dock = DockStyle.Fill;
-            kart.Margin = new Padding(0, 0, 0, 10);
-            kart.Padding = new Padding(14, 8, 14, 10);
-
-            var tl = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 2,
-                BackColor = Tema.Card,
-                Margin = new Padding(0)
-            };
-            tl.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-            tl.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            var baslikPanel = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Card };
-            var lblBaslik = Tema.Etiket("Fiyat İşlemleri", 10.5f, Tema.Text, FontStyle.Bold);
-            lblBaslik.Location = new Point(0, 0);
-            var lblIpucu = Tema.Etiket("Ekle / Güncelle / Sil  •  Stored Procedure", 8f, Tema.Muted);
-            lblIpucu.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            lblIpucu.Location = new Point(0, 4);
-            baslikPanel.Resize += (s, e) =>
-                lblIpucu.Location = new Point(Math.Max(0, baslikPanel.ClientSize.Width - lblIpucu.Width), 4);
-            baslikPanel.Controls.Add(lblBaslik);
-            baslikPanel.Controls.Add(lblIpucu);
-
-            var alanlar = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 5,
-                RowCount = 1,
-                BackColor = Tema.Card,
-                Margin = new Padding(0)
-            };
-            alanlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20f));   // Şehir
-            alanlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 31f));   // İstasyon
-            alanlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30f));   // Yakıt Türü
-            alanlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19f));   // Fiyat
-            alanlar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320f)); // Butonlar
-
-            _cboSehir = new ComboBox();
-            Tema.ComboKur(_cboSehir);
-            _cboSehir.SelectedIndexChanged += (s, e) => SehirDegisti();
-            _cboIstasyon = new ComboBox();
-            Tema.ComboKur(_cboIstasyon);
-            _cboYakit = new ComboBox();
-            Tema.ComboKur(_cboYakit);
-            _txtFiyat = new TextBox
-            {
-                BorderStyle = BorderStyle.FixedSingle,
-                BackColor = Tema.Input,
-                ForeColor = Tema.Text,
-                Font = Tema.Font(10.5f),
-                TextAlign = HorizontalAlignment.Right,
-                AutoSize = false,
-                Height = 28
-            };
-
-            alanlar.Controls.Add(AlanPaneli("Şehir", _cboSehir), 0, 0);
-            alanlar.Controls.Add(AlanPaneli("İstasyon", _cboIstasyon), 1, 0);
-            alanlar.Controls.Add(AlanPaneli("Yakıt Türü", _cboYakit), 2, 0);
-            alanlar.Controls.Add(AlanPaneli("Fiyat (₺)", _txtFiyat), 3, 0);
-
-            var pnlButon = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Card, Margin = new Padding(0) };
-            var akis = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                BackColor = Tema.Card,
-                Padding = new Padding(0, 18, 0, 0),
-                Margin = new Padding(0)
-            };
-            var btnEkle = Tema.IslemButonu("Ekle", Tema.Accent, Color.FromArgb(12, 20, 32));
-            var btnGuncelle = Tema.IslemButonu("Güncelle", Color.FromArgb(37, 99, 235), Color.White);
-            var btnSil = Tema.IslemButonu("Sil", Color.FromArgb(127, 29, 29), Color.FromArgb(254, 226, 226));
-            var btnTemizle = Tema.IslemButonu("Temizle", Tema.CardSoft, Tema.Text);
-            btnTemizle.FlatAppearance.BorderSize = 1;
-            btnTemizle.FlatAppearance.BorderColor = Tema.Border;
-
-            btnEkle.Click += (s, e) => Ekle();
-            btnGuncelle.Click += (s, e) => Guncelle();
-            btnSil.Click += (s, e) => Sil();
-            btnTemizle.Click += (s, e) => Temizle();
-
-            akis.Controls.Add(btnEkle);
-            akis.Controls.Add(btnGuncelle);
-            akis.Controls.Add(btnSil);
-            akis.Controls.Add(btnTemizle);
-            pnlButon.Controls.Add(akis);
-
-            alanlar.Controls.Add(pnlButon, 4, 0);
-            tl.Controls.Add(baslikPanel, 0, 0);
-            tl.Controls.Add(alanlar, 0, 1);
-            kart.Controls.Add(tl);
-            return kart;
-        }
-
         private Panel AlanPaneli(string etiket, Control girdi)
         {
             var p = new Panel
@@ -412,43 +318,17 @@ namespace AkaryakitFiyatOtomasyonu
             return p;
         }
 
-        private Control GridOlustur()
+        private TextBox MetinKutusu()
         {
-            var kart = Tema.Kart();
-            kart.Dock = DockStyle.Fill;
-            kart.Padding = new Padding(14, 8, 14, 10);
-
-            var tl = new TableLayoutPanel
+            return new TextBox
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 2,
-                BackColor = Tema.Card,
-                Margin = new Padding(0)
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Tema.Input,
+                ForeColor = Tema.Text,
+                Font = Tema.Font(10f),
+                AutoSize = false,
+                Height = 28
             };
-            tl.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-            tl.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            var baslik = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Card };
-            var lbl = Tema.Etiket("Fiyat Kayıtları", 10.5f, Tema.Text, FontStyle.Bold);
-            lbl.Location = new Point(0, 0);
-            var lblSag = Tema.Etiket("JOIN'li liste  •  sp_FiyatListele", 8f, Tema.Muted);
-            lblSag.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            lblSag.Location = new Point(0, 4);
-            baslik.Resize += (s, e) =>
-                lblSag.Location = new Point(Math.Max(0, baslik.ClientSize.Width - lblSag.Width), 4);
-            baslik.Controls.Add(lbl);
-            baslik.Controls.Add(lblSag);
-
-            _dgvFiyatlar = new DataGridView { Dock = DockStyle.Fill };
-            GridStil(_dgvFiyatlar, false);
-            FiyatKolonlariKur();
-            _dgvFiyatlar.SelectionChanged += (s, e) => GridSecimDegisti();
-
-            tl.Controls.Add(baslik, 0, 0);
-            tl.Controls.Add(_dgvFiyatlar, 0, 1);
-            kart.Controls.Add(tl);
-            return kart;
         }
 
         private void GridStil(DataGridView dgv, bool log)
@@ -501,18 +381,18 @@ namespace AkaryakitFiyatOtomasyonu
             dgv.DataError += (s, e) => e.ThrowException = false;
         }
 
-        private void FiyatKolonlariKur()
+        private void FiyatKolonlariKur(DataGridView dgv)
         {
-            _dgvFiyatlar.Columns.Clear();
-            _dgvFiyatlar.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Clear();
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "FiyatId", DataPropertyName = "FiyatId", Visible = false
             });
-            _dgvFiyatlar.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "IstasyonId", DataPropertyName = "IstasyonId", Visible = false
             });
-            _dgvFiyatlar.Columns.Add(new DataGridViewTextBoxColumn
+            dgv.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "YakitId", DataPropertyName = "YakitId", Visible = false
             });
@@ -559,7 +439,7 @@ namespace AkaryakitFiyatOtomasyonu
             tarih.DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
             tarih.DefaultCellStyle.FormatProvider = _tr;
 
-            _dgvFiyatlar.Columns.AddRange(ist, sehir, yakit, fiyat, tarih);
+            dgv.Columns.AddRange(ist, sehir, yakit, fiyat, tarih);
         }
 
         private Control LogOlustur()
@@ -602,7 +482,7 @@ namespace AkaryakitFiyatOtomasyonu
             };
             _lblSpDurum = new Label
             {
-                Text = "SP: sp_FiyatListele  •  Trigger aktif",
+                Text = "SP: sp_FiyatListele / sp_LogOzeti  •  Trigger aktif",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
                 ForeColor = Tema.Muted,
@@ -620,7 +500,7 @@ namespace AkaryakitFiyatOtomasyonu
 
         private void MenuSec(Button aktif)
         {
-            foreach (var b in new[] { _btnMenuFiyat, _btnMenuOzet, _btnMenuYenile })
+            foreach (var b in new[] { _btnMenuGorunum, _btnMenuDegisim, _btnMenuOzet })
             {
                 if (b == null) continue;
                 bool sec = b == aktif;

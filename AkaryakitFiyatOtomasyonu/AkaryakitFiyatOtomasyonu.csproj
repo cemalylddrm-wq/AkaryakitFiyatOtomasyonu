@@ -9,7 +9,7 @@
     <AssemblyName>AkaryakitFiyatOtomasyonu</AssemblyName>
     <Deterministic>true</Deterministic>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <AssemblyTitle>Akaryakıt Fiyat Otomasyonu (Tek Ekran)</AssemblyTitle>
+    <AssemblyTitle>Akaryakıt Fiyat Otomasyonu</AssemblyTitle>
     <Product>AkaryakitFiyatOtomasyonu</Product>
   </PropertyGroup>
 

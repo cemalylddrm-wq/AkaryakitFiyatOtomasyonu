@@ -1,0 +1,45 @@
+@echo off
+setlocal
+chcp 65001 >nul
+cd /d "%~dp0"
+
+where sqlcmd >nul 2>&1
+if errorlevel 1 (
+    echo sqlcmd bulunamadi. SQL Server komut satiri araclarini kurun.
+    pause
+    exit /b 1
+)
+
+echo =====================================================
+echo  AkaryakitFiyatDB - mevcut veritabanini guncelle
+echo  - 04_StoredProcedures.sql : SP'ler CREATE OR ALTER ile yenilenir
+echo  - 07_SehirleriEkle.sql   : 81 il + ek istasyonlar + fiyatlar eklenir
+echo.
+echo  Mevcut istasyon, fiyat ve FiyatLog kayitlari korunur.
+echo  Islem idempotenttir; birden fazla calistirilabilir.
+echo  Once yedek almaniz onerilir.
+echo =====================================================
+echo.
+
+echo [1/2] Stored Procedure'ler guncelleniyor...
+sqlcmd -S "." -E -C -I -f 65001 -b -d AkaryakitFiyatDB -i "Database\04_StoredProcedures.sql"
+if errorlevel 1 (
+    echo.
+    echo SP guncellemesi basarisiz oldu. Yukaridaki hata mesajini kontrol edin.
+    pause
+    exit /b 1
+)
+
+echo.
+echo [2/2] 81 il ve ek istasyonlar ekleniyor...
+sqlcmd -S "." -E -C -I -f 65001 -b -d AkaryakitFiyatDB -i "Database\07_SehirleriEkle.sql"
+if errorlevel 1 (
+    echo.
+    echo Ekleme basarisiz oldu. Yukaridaki hata mesajini kontrol edin.
+    pause
+    exit /b 1
+)
+
+echo.
+echo Guncelleme tamamlandi.
+pause

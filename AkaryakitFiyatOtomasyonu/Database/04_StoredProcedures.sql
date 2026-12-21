@@ -51,10 +51,17 @@ GO
 
 /* ------------------------------------------------------------
    Grid: istasyon + şehir + yakıt + fiyat + güncelleme zamanı
-   @Sehir boş/NULL ise tüm kayıtlar, doluysa yalnız o şehir.
+   Tüm filtreler opsiyoneldir; NULL / boş / 0 ise uygulanmaz.
+     @Sehir      : yalnız o şehir
+     @IstasyonId : yalnız o istasyon
+     @YakitId    : yalnız o yakıt türü
+     @Arama      : istasyon adı, şehir veya yakıt adı içinde LIKE
    ------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_FiyatListele
-    @Sehir NVARCHAR(40) = NULL
+    @Sehir      NVARCHAR(40)  = NULL,
+    @IstasyonId INT           = NULL,
+    @YakitId    INT           = NULL,
+    @Arama      NVARCHAR(100) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -71,7 +78,13 @@ BEGIN
     INNER JOIN dbo.Istasyonlar s ON s.IstasyonId = f.IstasyonId
     INNER JOIN dbo.YakitTurleri y ON y.YakitId = f.YakitId
     WHERE (@Sehir IS NULL OR @Sehir = N'' OR s.Sehir = @Sehir)
-    ORDER BY f.GuncellemeTarihi DESC, s.IstasyonAdi, y.YakitAdi;
+      AND (@IstasyonId IS NULL OR @IstasyonId <= 0 OR f.IstasyonId = @IstasyonId)
+      AND (@YakitId IS NULL OR @YakitId <= 0 OR f.YakitId = @YakitId)
+      AND (@Arama IS NULL OR @Arama = N''
+           OR s.IstasyonAdi LIKE N'%' + @Arama + N'%'
+           OR s.Sehir       LIKE N'%' + @Arama + N'%'
+           OR y.YakitAdi    LIKE N'%' + @Arama + N'%')
+    ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi;
 END;
 GO
 
