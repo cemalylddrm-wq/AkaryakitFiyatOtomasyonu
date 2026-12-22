@@ -84,7 +84,7 @@ namespace AkaryakitFiyatOtomasyonu
                 AutoEllipsis = true
             };
 
-            /* Filtre çubuğu: 1. satır şehir / istasyon / yakıt / arama, 2. satır tarih filtresi */
+            /* Filtre çubuğu: 1. satır şehir / istasyon / yakıt / arama, 2. satır tek tarih filtresi */
             var filtre = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -111,12 +111,9 @@ namespace AkaryakitFiyatOtomasyonu
 
             _chkTarihFiltresi = new CheckBox { Text = "Tarih Filtresi" };
             Tema.OnayKutusu(_chkTarihFiltresi);
-            _dtpBaslangicTarihi = new DateTimePicker();
-            Tema.TarihKutusu(_dtpBaslangicTarihi, DateTime.Today);
-            _dtpBitisTarihi = new DateTimePicker();
-            Tema.TarihKutusu(_dtpBitisTarihi, DateTime.Today);
-            _dtpBaslangicTarihi.Enabled = false;
-            _dtpBitisTarihi.Enabled = false;
+            _dtpTarih = new DateTimePicker();
+            Tema.TarihKutusu(_dtpTarih, DateTime.Today);
+            _dtpTarih.Enabled = false;
 
             var btnTemizle = Tema.IslemButonu("Temizle", Tema.CardSoft, Tema.Text);
             btnTemizle.Dock = DockStyle.None;
@@ -127,13 +124,12 @@ namespace AkaryakitFiyatOtomasyonu
             filtre.Controls.Add(AlanPaneli("ARA", _txtGArama), 3, 0);
             filtre.Controls.Add(AlanPaneli("SIFIRLA", btnTemizle), 4, 0);
 
-            filtre.Controls.Add(AlanPaneli("TARİH ARALIĞI", _chkTarihFiltresi), 0, 1);
-            filtre.Controls.Add(AlanPaneli("BAŞLANGIÇ TARİHİ", _dtpBaslangicTarihi), 1, 1);
-            filtre.Controls.Add(AlanPaneli("BİTİŞ TARİHİ", _dtpBitisTarihi), 2, 1);
+            filtre.Controls.Add(AlanPaneli("TARİH FİLTRESİ", _chkTarihFiltresi), 0, 1);
+            filtre.Controls.Add(AlanPaneli("TARİH", _dtpTarih), 1, 1);
 
             var lblTarihNot = new Label
             {
-                Text = "Seçilen bitiş günü 23:59:59'a kadar dahildir.",
+                Text = "Onay kutusu açıkken yalnız seçilen günün kayıtları listelenir.",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.BottomLeft,
                 ForeColor = Tema.Muted,
@@ -142,8 +138,8 @@ namespace AkaryakitFiyatOtomasyonu
                 Padding = new Padding(0, 0, 0, 8),
                 AutoEllipsis = true
             };
-            filtre.Controls.Add(lblTarihNot, 3, 1);
-            filtre.SetColumnSpan(lblTarihNot, 2);
+            filtre.Controls.Add(lblTarihNot, 2, 1);
+            filtre.SetColumnSpan(lblTarihNot, 3);
 
             /* Salt okunur grid */
             _dgvGorunum = new DataGridView
@@ -180,8 +176,7 @@ namespace AkaryakitFiyatOtomasyonu
             _cboGYakit.SelectedIndexChanged += (s, e) => GYakitDegisti();
             _txtGArama.TextChanged += (s, e) => GAramaDegisti();
             _chkTarihFiltresi.CheckedChanged += (s, e) => TarihFiltresiDegisti();
-            _dtpBaslangicTarihi.ValueChanged += (s, e) => TarihSecimiDegisti();
-            _dtpBitisTarihi.ValueChanged += (s, e) => TarihSecimiDegisti();
+            _dtpTarih.ValueChanged += (s, e) => TarihSecimiDegisti();
             btnTemizle.Click += (s, e) => GorunumTemizle();
 
             return _pnlGorunum;
@@ -247,8 +242,7 @@ namespace AkaryakitFiyatOtomasyonu
         private void TarihFiltreDurumunuGuncelle()
         {
             bool aktif = _chkTarihFiltresi != null && _chkTarihFiltresi.Checked;
-            if (_dtpBaslangicTarihi != null) _dtpBaslangicTarihi.Enabled = aktif;
-            if (_dtpBitisTarihi != null) _dtpBitisTarihi.Enabled = aktif;
+            if (_dtpTarih != null) _dtpTarih.Enabled = aktif;
         }
 
         private void GorunumTemizle()
@@ -262,8 +256,7 @@ namespace AkaryakitFiyatOtomasyonu
                 if (_cboGYakit.Items.Count > 0) _cboGYakit.SelectedIndex = 0;
                 _txtGArama.Clear();
                 _chkTarihFiltresi.Checked = false;
-                _dtpBaslangicTarihi.Value = DateTime.Today;
-                _dtpBitisTarihi.Value = DateTime.Today;
+                _dtpTarih.Value = DateTime.Today;
                 TarihFiltreDurumunuGuncelle();
             }
             finally
@@ -279,21 +272,16 @@ namespace AkaryakitFiyatOtomasyonu
         {
             try
             {
-                DateTime? baslangicTarihi = null;
-                DateTime? bitisTarihi = null;
+                DateTime? tarih = null;
                 if (_chkTarihFiltresi != null && _chkTarihFiltresi.Checked)
-                {
-                    baslangicTarihi = _dtpBaslangicTarihi.Value.Date;
-                    bitisTarihi = _dtpBitisTarihi.Value.Date;
-                }
+                    tarih = _dtpTarih.Value.Date;
 
                 DataTable dt = FiyatTablosu(
                     SeciliSehir(_cboGSehir),
                     SeciliId(_cboGYakit),
                     SeciliId(_cboGIstasyon),
                     _txtGArama.Text,
-                    baslangicTarihi,
-                    bitisTarihi);
+                    tarih);
 
                 _dgvGorunum.DataSource = dt;
                 _dgvGorunum.ClearSelection();

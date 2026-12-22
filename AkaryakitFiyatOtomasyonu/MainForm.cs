@@ -46,8 +46,7 @@ namespace AkaryakitFiyatOtomasyonu
         private ComboBox _cboGYakit;
         private TextBox _txtGArama;
         private CheckBox _chkTarihFiltresi;
-        private DateTimePicker _dtpBaslangicTarihi;
-        private DateTimePicker _dtpBitisTarihi;
+        private DateTimePicker _dtpTarih;
         private Label _lblGorunumAdet;
         private Panel _pnlGorunum;
 
@@ -70,10 +69,6 @@ namespace AkaryakitFiyatOtomasyonu
         // SP / Log Özeti
         private DataGridView _dgvLog;
         private Panel _pnlOzet;
-        private CheckBox _chkLogTarihFiltresi;
-        private DateTimePicker _dtpLogBaslangicTarihi;
-        private DateTimePicker _dtpLogBitisTarihi;
-        private Label _lblLogBilgi;
 
         // KPI ve durum şeridi
         private Label _lblKpi1Deger;
@@ -271,11 +266,10 @@ namespace AkaryakitFiyatOtomasyonu
 
         /// <summary>
         /// Fiyat gridlerinin ortak SP çağrısı; boş filtreler gönderilmez.
-        /// Tarih aralığı verilirse yalnız başlangıç günü ve bitiş günü dahil
-        /// (gün sonu 23:59:59'a kadar) kayıtlar döner.
+        /// Tarih verilirse yalnız o günün (00:00–23:59:59) kayıtları döner.
         /// </summary>
         private DataTable FiyatTablosu(string sehir, int yakitId, int istasyonId, string arama,
-            DateTime? baslangicTarihi = null, DateTime? bitisTarihi = null)
+            DateTime? tarih = null)
         {
             var parametreler = new List<SqlParameter>();
             if (!string.IsNullOrWhiteSpace(sehir))
@@ -286,27 +280,10 @@ namespace AkaryakitFiyatOtomasyonu
                 parametreler.Add(Db.P("@IstasyonId", istasyonId));
             if (!string.IsNullOrWhiteSpace(arama))
                 parametreler.Add(Db.P("@Arama", arama.Trim()));
-            if (baslangicTarihi.HasValue)
-                parametreler.Add(Db.P("@BaslangicTarihi", baslangicTarihi.Value.Date));
-            if (bitisTarihi.HasValue)
-                parametreler.Add(Db.P("@BitisTarihi", bitisTarihi.Value.Date));
+            if (tarih.HasValue)
+                parametreler.Add(Db.P("@Tarih", tarih.Value.Date));
 
             return Db.Listele("sp_FiyatListele", parametreler.ToArray());
-        }
-
-        /// <summary>
-        /// FiyatLog özeti; parametre verilmezse son 10 kaydı (geriye uyumlu),
-        /// tarih verilirse seçilen aralıktaki tüm kayıtları döndürür.
-        /// </summary>
-        private DataTable LogTablosu(DateTime? baslangicTarihi = null, DateTime? bitisTarihi = null)
-        {
-            var parametreler = new List<SqlParameter>();
-            if (baslangicTarihi.HasValue)
-                parametreler.Add(Db.P("@BaslangicTarihi", baslangicTarihi.Value.Date));
-            if (bitisTarihi.HasValue)
-                parametreler.Add(Db.P("@BitisTarihi", bitisTarihi.Value.Date));
-
-            return Db.Listele("sp_LogOzeti", parametreler.ToArray());
         }
 
         private void OzetYukle()
@@ -335,17 +312,13 @@ namespace AkaryakitFiyatOtomasyonu
 
         private void LoglariYukle()
         {
-            var dt = LogTablosu();
+            var dt = Db.Listele("sp_LogOzeti");
 
             if (_dgvLog != null)
             {
                 _dgvLog.DataSource = dt;
                 _dgvLog.ClearSelection();
                 _dgvLog.CurrentCell = null;
-            }
-            if (_lblLogBilgi != null)
-            {
-                _lblLogBilgi.Text = "Son 10 fiyat değişikliği (FiyatLog) — trigger tarafından yazılır";
             }
 
             if (_dgvDLog != null)

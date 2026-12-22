@@ -1,5 +1,4 @@
 using System;
-using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -25,13 +24,12 @@ namespace AkaryakitFiyatOtomasyonu
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 5,
+                RowCount = 4,
                 BackColor = Tema.Card,
                 Margin = new Padding(0)
             };
             tl.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             tl.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-            tl.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
             tl.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
             tl.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -68,7 +66,7 @@ namespace AkaryakitFiyatOtomasyonu
 
             var lblSp = new Label
             {
-                Text = "sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @BaslangicTarihi, @BitisTarihi)  •  sp_FiyatEkle  •  sp_FiyatGuncelle  •  sp_FiyatSil  •  sp_DashboardOzet  •  sp_LogOzeti (@BaslangicTarihi, @BitisTarihi)",
+                Text = "sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @Tarih)  •  sp_FiyatEkle  •  sp_FiyatGuncelle  •  sp_FiyatSil  •  sp_DashboardOzet  •  sp_LogOzeti",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Tema.Muted,
@@ -76,49 +74,7 @@ namespace AkaryakitFiyatOtomasyonu
                 Font = Tema.Font(8.5f),
                 AutoEllipsis = true
             };
-
-            /* Log tarih filtresi: kapalıyken son 10 kayıt, açıkken seçilen aralık */
-            var logFiltre = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 4,
-                RowCount = 1,
-                BackColor = Tema.Card,
-                Margin = new Padding(0, 0, 0, 6)
-            };
-            logFiltre.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24f));
-            logFiltre.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22f));
-            logFiltre.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22f));
-            logFiltre.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32f));
-            logFiltre.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-
-            _chkLogTarihFiltresi = new CheckBox { Text = "Tarih Filtresi" };
-            Tema.OnayKutusu(_chkLogTarihFiltresi);
-            _dtpLogBaslangicTarihi = new DateTimePicker();
-            Tema.TarihKutusu(_dtpLogBaslangicTarihi, DateTime.Today.AddDays(-30));
-            _dtpLogBitisTarihi = new DateTimePicker();
-            Tema.TarihKutusu(_dtpLogBitisTarihi, DateTime.Today);
-            _dtpLogBaslangicTarihi.Enabled = false;
-            _dtpLogBitisTarihi.Enabled = false;
-
-            var lblLogFiltreNot = new Label
-            {
-                Text = "Gün sonu 23:59:59 dahil  •  Kapalıyken son 10 kayıt",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.BottomLeft,
-                ForeColor = Tema.Muted,
-                BackColor = Tema.Card,
-                Font = Tema.Font(8f),
-                Padding = new Padding(0, 0, 0, 8),
-                AutoEllipsis = true
-            };
-
-            logFiltre.Controls.Add(AlanPaneli("TARİH ARALIĞI", _chkLogTarihFiltresi), 0, 0);
-            logFiltre.Controls.Add(AlanPaneli("BAŞLANGIÇ TARİHİ", _dtpLogBaslangicTarihi), 1, 0);
-            logFiltre.Controls.Add(AlanPaneli("BİTİŞ TARİHİ", _dtpLogBitisTarihi), 2, 0);
-            logFiltre.Controls.Add(lblLogFiltreNot, 3, 0);
-
-            _lblLogBilgi = new Label
+            var lblLog = new Label
             {
                 Text = "Son 10 fiyat değişikliği (FiyatLog) — trigger tarafından yazılır",
                 Dock = DockStyle.Fill,
@@ -135,74 +91,11 @@ namespace AkaryakitFiyatOtomasyonu
 
             tl.Controls.Add(ust, 0, 0);
             tl.Controls.Add(lblSp, 0, 1);
-            tl.Controls.Add(logFiltre, 0, 2);
-            tl.Controls.Add(_lblLogBilgi, 0, 3);
-            tl.Controls.Add(_dgvLog, 0, 4);
+            tl.Controls.Add(lblLog, 0, 2);
+            tl.Controls.Add(_dgvLog, 0, 3);
             kart.Controls.Add(tl);
             _pnlOzet.Controls.Add(kart);
             ebeveyn.Controls.Add(_pnlOzet);
-
-            _chkLogTarihFiltresi.CheckedChanged += (s, e) => LogTarihFiltresiDegisti();
-            _dtpLogBaslangicTarihi.ValueChanged += (s, e) => LogTarihSecimiDegisti();
-            _dtpLogBitisTarihi.ValueChanged += (s, e) => LogTarihSecimiDegisti();
-        }
-
-        private void LogTarihFiltresiDegisti()
-        {
-            LogTarihFiltreDurumunuGuncelle();
-            if (_yukleniyor) return;
-            LogOzetiYukle();
-        }
-
-        private void LogTarihSecimiDegisti()
-        {
-            if (_yukleniyor || _chkLogTarihFiltresi == null || !_chkLogTarihFiltresi.Checked) return;
-            LogOzetiYukle();
-        }
-
-        private void LogTarihFiltreDurumunuGuncelle()
-        {
-            bool aktif = _chkLogTarihFiltresi != null && _chkLogTarihFiltresi.Checked;
-            if (_dtpLogBaslangicTarihi != null) _dtpLogBaslangicTarihi.Enabled = aktif;
-            if (_dtpLogBitisTarihi != null) _dtpLogBitisTarihi.Enabled = aktif;
-        }
-
-        /// <summary>SP / Log Özeti gridini tarih filtresine göre yükler.</summary>
-        private void LogOzetiYukle()
-        {
-            try
-            {
-                bool filtreli = _chkLogTarihFiltresi != null && _chkLogTarihFiltresi.Checked;
-                DateTime? baslangicTarihi = null;
-                DateTime? bitisTarihi = null;
-                if (filtreli)
-                {
-                    baslangicTarihi = _dtpLogBaslangicTarihi.Value.Date;
-                    bitisTarihi = _dtpLogBitisTarihi.Value.Date;
-                }
-
-                DataTable dt = LogTablosu(baslangicTarihi, bitisTarihi);
-
-                if (_dgvLog != null)
-                {
-                    _dgvLog.DataSource = dt;
-                    _dgvLog.ClearSelection();
-                    _dgvLog.CurrentCell = null;
-                }
-
-                if (_lblLogBilgi != null)
-                {
-                    _lblLogBilgi.Text = filtreli
-                        ? string.Format(_tr,
-                            "Geçmiş / FiyatLog — {0:dd.MM.yyyy} – {1:dd.MM.yyyy} • {2} kayıt (gün sonu dahil)",
-                            baslangicTarihi.Value, bitisTarihi.Value, dt.Rows.Count)
-                        : "Son 10 fiyat değişikliği (FiyatLog) — trigger tarafından yazılır";
-                }
-            }
-            catch (Exception ex)
-            {
-                Durum(Db.HataMesaji(ex), Tema.Red);
-            }
         }
 
         private void LogKolonlariKur(DataGridView dgv)
@@ -282,7 +175,7 @@ namespace AkaryakitFiyatOtomasyonu
             MenuSec(_btnMenuOzet);
             try
             {
-                LogOzetiYukle();
+                LoglariYukle();
             }
             catch (Exception ex)
             {

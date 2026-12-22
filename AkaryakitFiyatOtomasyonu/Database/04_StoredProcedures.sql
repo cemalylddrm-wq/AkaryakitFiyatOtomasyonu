@@ -56,17 +56,15 @@ GO
      @IstasyonId      : yalnız o istasyon
      @YakitId         : yalnız o yakıt türü
      @Arama           : istasyon adı, şehir veya yakıt adı içinde LIKE
-     @BaslangicTarihi : GuncellemeTarihi >= bu tarihin gün başı
-     @BitisTarihi     : GuncellemeTarihi < bu tarihin ertesi günü (gün sonu dahil)
-   Tarih parametreleri eklenirken eski imza korunur (varsayılan NULL).
+     @Tarih           : yalnız bu günün kayıtları (GuncellemeTarihi gün başı..ertesi gün başı)
+   @Tarih parametresi eklenirken eski imza korunur (varsayılan NULL).
    ------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_FiyatListele
     @Sehir           NVARCHAR(40)  = NULL,
     @IstasyonId      INT           = NULL,
     @YakitId         INT           = NULL,
     @Arama           NVARCHAR(100) = NULL,
-    @BaslangicTarihi DATETIME2(0)  = NULL,
-    @BitisTarihi     DATETIME2(0)  = NULL
+    @Tarih           DATE          = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -89,8 +87,9 @@ BEGIN
            OR s.IstasyonAdi LIKE N'%' + @Arama + N'%'
            OR s.Sehir       LIKE N'%' + @Arama + N'%'
            OR y.YakitAdi    LIKE N'%' + @Arama + N'%')
-      AND (@BaslangicTarihi IS NULL OR f.GuncellemeTarihi >= CAST(@BaslangicTarihi AS DATE))
-      AND (@BitisTarihi IS NULL OR f.GuncellemeTarihi < DATEADD(DAY, 1, CAST(@BitisTarihi AS DATE)))
+      AND (@Tarih IS NULL
+           OR (f.GuncellemeTarihi >= @Tarih
+               AND f.GuncellemeTarihi < DATEADD(DAY, 1, @Tarih)))
     ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi;
 END;
 GO
@@ -245,23 +244,13 @@ GO
 
 /* ------------------------------------------------------------
    Son 10 fiyat değişikliği (SP / Log Özeti ekranı ve alt şerit)
-   @BaslangicTarihi / @BitisTarihi verilirse LogTarihi bu aralıkta
-   olan tüm kayıtlar döner (bitiş günü 23:59:59 dahil). Parametresiz
-   eski çağrılar son 10 kaydı döndürmeye devam eder.
    ------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_LogOzeti
-    @BaslangicTarihi DATETIME2(0) = NULL,
-    @BitisTarihi     DATETIME2(0) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @Adet INT = CASE
-        WHEN @BaslangicTarihi IS NULL AND @BitisTarihi IS NULL THEN 10
-        ELSE 2147483647
-    END;
-
-    SELECT TOP (@Adet)
+    SELECT TOP (10)
            l.LogId,
            l.FiyatId,
            l.IstasyonId,
@@ -276,8 +265,6 @@ BEGIN
     FROM dbo.FiyatLog l
     LEFT JOIN dbo.Istasyonlar s ON s.IstasyonId = l.IstasyonId
     LEFT JOIN dbo.YakitTurleri y ON y.YakitId = l.YakitId
-    WHERE (@BaslangicTarihi IS NULL OR l.LogTarihi >= CAST(@BaslangicTarihi AS DATE))
-      AND (@BitisTarihi IS NULL OR l.LogTarihi < DATEADD(DAY, 1, CAST(@BitisTarihi AS DATE)))
     ORDER BY l.LogTarihi DESC, l.LogId DESC;
 END;
 GO

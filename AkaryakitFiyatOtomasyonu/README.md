@@ -24,22 +24,21 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 
 - Filtre çubuğu iki satırdır:
   - 1. satır: **Şehir**, **İstasyon**, **Yakıt Türü**, **ARA** (serbest metin) ve **Temizle**.
-  - 2. satır: **Tarih Filtresi** onay kutusu (varsayılan kapalı) ile **Başlangıç Tarihi** ve **Bitiş Tarihi**
-    (`DateTimePicker`, `gg.aa.yyyy`). Onay kutusu işaretlenince tarih seçicileri etkinleşir ve grid
-    `sp_FiyatListele` parametreleriyle (`@BaslangicTarihi`, `@BitisTarihi`) `GuncellemeTarihi` üzerinden
-    başlangıç gününün başından bitiş gününün **23:59:59**'una kadar (gün sonu dahil) süzülür. Onay kutusu
-    kapalıyken tarih parametreleri gönderilmez, tüm kayıtlar listelenir. `07_EskiKayitlar.sql` ile geçmiş
-    tarihlere dağıtılan kayıtlar da seçilen gün/aralıkta listelenir.
+  - 2. satır: **Tarih Filtresi** onay kutusu (varsayılan kapalı) ve tek **Tarih** seçici
+    (`DateTimePicker`, `gg.aa.yyyy`). Onay kutusu işaretlenince tarih seçici etkinleşir ve grid
+    `sp_FiyatListele` parametresiyle (`@Tarih`) yalnızca seçilen günün (`GuncellemeTarihi`, 00:00–23:59:59)
+    kayıtlarını listeler. Onay kutusu kapalıyken `@Tarih` gönderilmez, tüm kayıtlar listelenir.
+    `07_EskiKayitlar.sql` ile geçmiş tarihlere dağıtılan kayıtlar da seçilen günde listelenir.
 - Şehir, istasyon, yakıt, arama ve tarih filtreleri doğrudan `sp_FiyatListele` parametreleridir
-  (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, `@BaslangicTarihi`, `@BitisTarihi`); değişimde grid
-  anında yenilenir. Boş bırakılan filtreler SP'ye gönderilmez.
+  (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, `@Tarih`); değişimde grid anında yenilenir.
+  Boş bırakılan filtreler SP'ye gönderilmez.
 - Şehir seçilince İstasyon listesi o şehre daralır (`sp_IstasyonListele @Sehir`).
 - Arama; istasyon adı, şehir ve yakıt adı üzerinde `LIKE` ile çalışır (veritabanı collation'ı `Turkish_CI_AS`,
   büyük/küçük harf duyarsız).
 - Grid 5 sütun: **İstasyon Adı, Şehir, Yakıt Türü, Fiyat (₺), Güncelleme Zamanı**
   (sıralama: şehir, istasyon, yakıt).
-- **Temizle:** tüm filtreleri ve aramayı sıfırlar; tarih filtresini kapatır, tarih alanlarını bugüne
-  döndürür ve tarih seçicilerini pasifleştirir.
+- **Temizle:** tüm filtreleri ve aramayı sıfırlar; tarih filtresi onay kutusunu kapatır, tarih seçiciyi
+  bugüne döndürür ve pasifleştirir; tüm kayıtları yeniden listeler.
 - Bu ekranda Ekle / Güncelle / Sil butonu yoktur; altta "Fiyat değiştirmek için sol menüden
   Fiyat Değişimi ekranına geçin." notu yer alır.
 
@@ -65,14 +64,9 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 
 ### 3. SP / Log Özeti
 
-- Mevcut özet ekranı korunur: SP listesi (`sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @BaslangicTarihi, @BitisTarihi)`,
-  `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti (@BaslangicTarihi, @BitisTarihi)`),
-  trigger'ın yazdığı `FiyatLog` kayıtları ve **Kapat** butonu.
-- **Tarih filtresi çubuğu:** **Tarih Filtresi** onay kutusu (varsayılan kapalı), **Başlangıç Tarihi** ve
-  **Bitiş Tarihi** (`DateTimePicker`, `gg.aa.yyyy`; varsayılan aralık son 30 gün). Onay kutusu kapalıyken
-  `sp_LogOzeti` parametresiz çağrılır ve **son 10** fiyat değişikliği listelenir; açıkken seçiciler etkinleşir,
-  `@BaslangicTarihi` / `@BitisTarihi` gönderilir ve `LogTarihi` seçilen aralıkta olan tüm kayıtlar
-  (bitiş günü **23:59:59** dahil) en yeniden eskiye listelenir. Etiket, seçilen aralığı ve kayıt sayısını gösterir.
+- Mevcut özet ekranı korunur: SP listesi (`sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @Tarih)`,
+  `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti`),
+  trigger'ın yazdığı **son 10** `FiyatLog` kaydı ve **Kapat** butonu.
 - Sol menüden açılır; Kapat ile veya menüden diğer ekran seçilerek çıkılır.
 
 ## Veri
@@ -122,9 +116,9 @@ Görüntüler depo kökündeki [`docs/screenshots/`](../docs/screenshots) klasö
 |---|---|
 | ![Burdur filtresi](../docs/screenshots/03_gorunum_burdur.png) | ![SP / Log Özeti](../docs/screenshots/08_sp_log_ozeti.png) |
 
-| Fiyat Görünümü — Tarih Filtresi (19.12.2026, 5 geçmiş kayıt) | SP / Log Özeti — Tarih Filtresi (19.12.2026, 5 kayıt) |
-|---|---|
-| ![Tarih filtresi](../docs/screenshots/09_tarih_filtresi.png) | ![Log tarih filtresi](../docs/screenshots/10_log_tarih_filtresi.png) |
+| Fiyat Görünümü — Tek Tarih Filtresi (19.12.2026, 5 geçmiş kayıt) |
+|---|
+| ![Tarih filtresi](../docs/screenshots/09_tarih_filtresi.png) |
 
 | Fiyat Değişimi — boş form | Fiyat Değişimi — seçili kayıt |
 |---|---|
@@ -269,12 +263,12 @@ Farklı bir sunucu kullanılacaksa yalnızca `Data Source` değerini değiştirm
 | `sp_SehirListele` | — | Aktif istasyonlardaki farklı şehirler (81 il; "Tümü" C# tarafında eklenir) |
 | `sp_IstasyonListele` | `@Sehir NVARCHAR(40) = NULL` | İstasyon ComboBox kaynağı; opsiyonel şehir filtresi |
 | `sp_YakitListele` | — | Yakıt ComboBox kaynağı (6 yakıt) |
-| `sp_FiyatListele` | `@Sehir NVARCHAR(40) = NULL`, `@IstasyonId INT = NULL`, `@YakitId INT = NULL`, `@Arama NVARCHAR(100) = NULL`, `@BaslangicTarihi DATETIME2(0) = NULL`, `@BitisTarihi DATETIME2(0) = NULL` | JOIN'li fiyat listesi; `ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi`; `@Arama` istasyon adı / şehir / yakıt adı üzerinde `LIKE`; tarih parametreleri `GuncellemeTarihi` üzerinde gün başı / ertesi gün başı ile opsiyonel aralık filtresi (bitiş günü 23:59:59 dahil) |
+| `sp_FiyatListele` | `@Sehir NVARCHAR(40) = NULL`, `@IstasyonId INT = NULL`, `@YakitId INT = NULL`, `@Arama NVARCHAR(100) = NULL`, `@Tarih DATE = NULL` | JOIN'li fiyat listesi; `ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi`; `@Arama` istasyon adı / şehir / yakıt adı üzerinde `LIKE`; `@Tarih` verilirse yalnız o günün (`GuncellemeTarihi` gün başı–ertesi gün başı) kayıtları |
 | `sp_FiyatEkle` | `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + mükerrer kontrol; yeni `FiyatId` döndürür |
 | `sp_FiyatGuncelle` | `@FiyatId INT`, `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + güncelleme (trigger log yazar) |
 | `sp_FiyatSil` | `@FiyatId INT` | Seçili fiyat kaydını silme |
 | `sp_DashboardOzet` | — | KPI: istasyon, yakıt, ortalama fiyat, son güncelleme (global) |
-| `sp_LogOzeti` | `@BaslangicTarihi DATETIME2(0) = NULL`, `@BitisTarihi DATETIME2(0) = NULL` | Parametresiz çağrıda son 10 fiyat değişikliği (`FiyatLog` + istasyon/yakıt adları, `LogTarihi DESC, LogId DESC`); tarih parametresi verilirse `LogTarihi` seçilen aralıkta olan tüm kayıtlar (başlangıç günü başı, bitiş günü 23:59:59 dahil) |
+| `sp_LogOzeti` | — | Son 10 fiyat değişikliği (`FiyatLog` + istasyon/yakıt adları, `LogTarihi DESC, LogId DESC`) |
 
 Tüm filtre parametreleri opsiyoneldir: `NULL`, boş metin veya `<= 0` gönderilirse filtre uygulanmaz;
 parametresiz eski çağrılarla geriye uyumludur. Filtreleme C# tarafında `RowFilter` ile değil,
@@ -312,11 +306,12 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 
 - **Fiyat Görünümü:** Şehir seçilince İstasyon ComboBox'ı `sp_IstasyonListele @Sehir` ile o şehre daralır;
   her filtre/arama/tarih değişiminde grid `sp_FiyatListele` parametreleriyle yeniden doldurulur ve sağ üstteki
-  sayaç (`558 kayıt`, `12 kayıt`, `5 kayıt` ...) güncellenir. Tarih Filtresi onay kutusu işaretliyken
-  Başlangıç Tarihi ve Bitiş Tarihi seçicileri etkinleşir; bitiş günü 23:59:59'a kadar dahil edilir ve
-  `07_EskiKayitlar.sql` ile 3/7/14/21/30 gün öncesine dağıtılan geçmiş tarihli kayıtlar da listelenir.
-  KPI kartları ve log özeti tüm kayıtlar için global kalır. Temizle tüm filtreleri, aramayı ve tarih
-  filtresini sıfırlar.
+  sayaç (`558 kayıt`, `12 kayıt`, `5 kayıt` ...) güncellenir. `Tarih Filtresi` onay kutusu varsayılan
+  kapalıdır; işaretlenince tek `Tarih` seçici etkinleşir ve yalnızca seçilen günün (`@Tarih`, 00:00–23:59:59)
+  kayıtları listelenir. `07_EskiKayitlar.sql` ile 3/7/14/21/30 gün öncesine dağıtılan geçmiş tarihli kayıtlar
+  da seçilen günde görünür. Onay kutusu kapatılınca `@Tarih` gönderilmez ve tüm kayıtlar gelir.
+  KPI kartları ve log özeti tüm kayıtlar için global kalır. `Temizle` tüm filtreleri, aramayı ve tarih
+  filtresini sıfırlar; yalnızca tek tarih seçici kullanılır, başlangıç–bitiş aralığı yoktur.
 - **Fiyat Değişimi — seçim:** İstasyon + yakıt seçilince `sp_FiyatListele` (`@IstasyonId`, `@YakitId`) ile
   mevcut kayıt aranır; varsa fiyat kutusu dolar, kayıt sol gridde seçilir ve fark panelinde
   "Kayıt #id • İstasyon • Yakıt" görünür. Yoksa "Yeni kayıt" moduna geçilir.
@@ -328,30 +323,34 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 - **Temizle:** Form alanlarını, ComboBox seçimlerini ve grid seçimini sıfırlar; veritabanına dokunmaz.
 - **Seçimsiz Güncelle/Sil:** "Önce listeden güncellenecek/silenecek fiyat kaydını seçin." uyarısı verilir;
   grid odak alsa bile boş seçim korunur, form kendiliğinden dolmaz.
-- **SP / Log Özeti:** Menüden açılır; `Tarih Filtresi` kapalıyken `sp_LogOzeti` parametresiz çağrılıp son 10
-  `FiyatLog` kaydı gösterilir. Onay kutusu açılınca `Başlangıç Tarihi` / `Bitiş Tarihi` seçicileri etkinleşir,
-  `@BaslangicTarihi` / `@BitisTarihi` gönderilir ve seçilen aralıktaki tüm kayıtlar (bitiş günü 23:59:59 dahil)
-  en yeniden eskiye listelenir; onay kutusu kapanınca son 10 kayda dönülür. Kapat ile Fiyat Görünümü'ne dönülür.
+- **SP / Log Özeti:** Menüden açılır; `sp_LogOzeti` parametresiz çağrılıp trigger'ın yazdığı son 10
+  `FiyatLog` kaydı en yeniden eskiye listelenir. Bu ekranda tarih filtresi veya tarih aralığı kontrolü yoktur;
+  Kapat ile Fiyat Görünümü'ne dönülür.
 - **Hata yönetimi:** `Db.HataMesaji`, trigger/SP mesajlarını (50000–50099) doğrudan; UNIQUE, FK ve bağlantı
   hatalarını kullanıcı dostu metinlere çevirir.
 
 ## Test Durumu
 
 - Derleme: **0 hata, 0 uyarı**
-- Tema + tarih filtresi / geçmiş kayıt doğrulaması (`TemaShots`, .NET 4.8 WinForms): **40 kontrol başarılı, 0 hata**,
-  10 ekran görüntüsü güncel (09 ve 10 dahil).
+- Tema + tek tarih filtresi / geçmiş kayıt doğrulaması (`TemaShots`, .NET 4.8 WinForms):
+  **37 kontrol başarılı, 0 hata**, 9 ekran görüntüsü güncel (01–09; 07 güncelleme demosu önceki çalıştırmadan
+  korunur).
   - Form zemini `#F4F5F7`; kart, panel ve grid zeminleri beyaz; başlık/menü panelleri bordo `#8F0B23`.
   - Tablo başlıkları `#C8102E` kırmızı zemin + beyaz yazı (Görünüm, Değişim, FiyatLog, Özet).
   - Seçili satır `#FADCE4` açık pembe zemin + `#8F0B23` bordo yazı; alternatif satırlar `#FAF7F8`.
-  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 49 beyaz panel, 6 bordo panel.
-  - **Fiyat Görünümü tarih filtresi:** `Tarih Filtresi` CheckBox'ı varsayılan kapalı ve tarih seçicileri
-    pasif; işaretlenince `Başlangıç Tarihi` / `Bitiş Tarihi` (`gg.aa.yyyy`) etkinleşir. Bugün (22.12.2026)
-    533 kayıt, 3 gün önce (19.12.2026) 5 geçmiş tarihli kayıt, son 30 günlük aralık 558 kayıt, veri olmayan
-    gün 0 kayıt döndürür; onay kutusu kapanınca tüm kayıtlar gelir; `Temizle` tarih filtresini kapatır,
-    alanları bugüne sıfırlar ve tüm kayıtları getirir.
-  - **SP / Log Özeti tarih filtresi:** Varsayılan kapalı ve seçiciler pasif, son 10 kayıt gelir. Açıkken
-    son 30 günlük varsayılan aralık 585 kaydı, 3 gün önce (19.12.2026) 5 geçmiş tarihli log kaydını listeler;
-    etiket aralığı ve kayıt sayısını gösterir; kapatılınca son 10 kayda döner.
+  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 44 beyaz panel, 6 bordo panel.
+  - **Fiyat Görünümü tek tarih filtresi:** Filtre çubuğunda **1 DateTimePicker + 1 CheckBox** bulunur;
+    başlangıç–bitiş aralığı kontrolü yoktur. `Tarih Filtresi` CheckBox'ı varsayılan kapalı ve tarih seçici
+    pasiftir; işaretlenince `Tarih` seçici (`gg.aa.yyyy`) etkinleşir. Bugün (22.12.2026) 533 kayıt,
+    3 gün önce (19.12.2026) 5 geçmiş tarihli kayıt, veri olmayan gün 0 kayıt döndürür; onay kutusu
+    kapanınca tüm 558 kayıt gelir; `Temizle` onay kutusunu kapatır, tarihi bugüne sıfırlar, seçiciyi
+    pasifleştirir ve tüm kayıtları getirir.
+  - **SP / Log Özeti:** Ekranda tarih filtresi / aralık kontrolü yoktur (0 DateTimePicker + 0 CheckBox);
+    `sp_LogOzeti` parametresiz çağrılıp son 10 kaydı gösterir; SP listesi `@Tarih` parametresini yazar,
+    `@BaslangicTarihi` içermez.
+  - SQL doğrulaması: `sp_FiyatListele` parametreleri `@Sehir, @IstasyonId, @YakitId, @Arama, @Tarih DATE`;
+    parametresiz 558, `@Tarih = bugün` 533, `@Tarih = 3 gün önce` 5, boş gün 0, `İstanbul + Benzin 95 +
+    3 gün önce` 2 kayıt; `sp_LogOzeti` parametresiz 10 kayıt döndürür.
   - Testler salt okunur çalıştırıldı; veritabanına yazılmadı. `07_EskiKayitlar.sql` iki kez çalıştırılarak
     idempotentliği doğrulandı. Test anındaki mevcut veritabanı: 93 istasyon, 81 il, 558 fiyat
     (533 güncel + 25 geçmiş tarihli, ortalama 79,37 ₺), 585 `FiyatLog` (560 mevcut + 25 `Geçmiş Kayıt`);
