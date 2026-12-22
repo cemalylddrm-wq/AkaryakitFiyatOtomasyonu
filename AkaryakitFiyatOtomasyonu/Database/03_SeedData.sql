@@ -102,9 +102,11 @@ GO
 
 /* ------------------------------------------------------------
    4) Fiyat kayıtları: her istasyon x her yakıt
-   Yakıt türüne göre gerçekçi başlangıç fiyatı + istasyona göre
-   küçük bir şehir farkı. Var olan (IstasyonId, YakitId) çiftine
-   dokunulmaz.
+   Yakıt türüne göre güncel/gerçekçi başlangıç fiyatı + istasyona
+   göre küçük bir fark ((IstasyonId - 1) % 17) * 0.30:
+     Motorin 56,20–61,00 · Benzin 95 54,20–59,00 · Benzin 98 57,20–62,00
+     LPG 27,20–32,00 · Gaz Yağı 56,00–60,80 · Fuel Oil 54,00–58,80
+   Var olan (IstasyonId, YakitId) çiftine dokunulmaz.
    ------------------------------------------------------------ */
 INSERT INTO dbo.FiyatKayitlari
     (IstasyonId, YakitId, Fiyat, GuncellemeTarihi)
@@ -112,15 +114,15 @@ SELECT s.IstasyonId,
        y.YakitId,
        CAST(
            CASE y.YakitAdi
-               WHEN N'Motorin'    THEN 52.40
-               WHEN N'Benzin 95'  THEN 51.20
-               WHEN N'Benzin 98'  THEN 54.10
-               WHEN N'LPG'        THEN 27.30
-               WHEN N'Gaz Yağı'   THEN 40.00
-               WHEN N'Fuel Oil'   THEN 38.50
-               ELSE 45.00
+               WHEN N'Motorin'    THEN 56.20
+               WHEN N'Benzin 95'  THEN 54.20
+               WHEN N'Benzin 98'  THEN 57.20
+               WHEN N'LPG'        THEN 27.20
+               WHEN N'Gaz Yağı'   THEN 56.00
+               WHEN N'Fuel Oil'   THEN 54.00
+               ELSE 50.00
            END
-           + ((s.IstasyonId - 1) % 17) * 0.35
+           + ((s.IstasyonId - 1) % 17) * 0.30
        AS DECIMAL(10,2)),
        DATEADD(MINUTE,
                -((s.IstasyonId * 13 + y.YakitId * 7) % 10080),

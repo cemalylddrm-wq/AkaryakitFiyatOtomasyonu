@@ -7,7 +7,7 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 
 | Klasör | Uygulama | Veritabanı | README |
 |---|---|---|---|
-| `AkaryakitFiyatOtomasyonu/` | Üç ekranlı koyu tema: **Fiyat Görünümü** (salt görüntüleme; şehir / istasyon / yakıt filtreleri + arama), **Fiyat Değişimi** (Ekle–Güncelle–Sil, eski → yeni fark göstergesi, son `FiyatLog`), **SP / Log Özeti**; 81 il, 93 istasyon, 558 fiyat | `AkaryakitFiyatDB` | [README](AkaryakitFiyatOtomasyonu/README.md) |
+| `AkaryakitFiyatOtomasyonu/` | Üç ekranlı Petrol Ofisi tarzı tema (kırmızı/bordo, beyaz kart, açık gri zemin): **Fiyat Görünümü** (salt görüntüleme; şehir / istasyon / yakıt filtreleri + arama), **Fiyat Değişimi** (Ekle–Güncelle–Sil, eski → yeni fark göstergesi, son `FiyatLog`), **SP / Log Özeti**; 81 il, 93 istasyon, 558 fiyat | `AkaryakitFiyatDB` | [README](AkaryakitFiyatOtomasyonu/README.md) |
 | `SatisOtomasyonv2/` | Geniş panel: BPET Fiyat Panosu (81 il + 23 başkent, 6 yakıt sütunu), 10 form, zam/indirim, sevkiyat ve fiyat geçmişi | `AkaryakitOtomasyonu` | [README](SatisOtomasyonv2/README.md) |
 
 ## Ekran Görüntüleri — Akaryakıt Fiyat Otomasyonu
@@ -27,10 +27,10 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 ## Veritabanı Özeti (`AkaryakitFiyatDB`)
 
 - **4 tablo:** `YakitTurleri`, `Istasyonlar`, `FiyatKayitlari`, `FiyatLog`
-- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti`
+- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, opsiyonel `@BaslangicTarihi`, `@BitisTarihi`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti`
 - **1 trigger:** `trg_FiyatKayitlari_Kontrol` — fiyat ≤ 0 engeli, UPDATE'te `FiyatLog` kaydı (değişmedi)
 - **Örnek veri:** 81 il, 93 istasyon (81 il merkezi + 12 ek istasyon), 6 yakıt, 558 fiyat kaydı
-- **Mevcut veriyi koruma:** `IlleriEkle.cmd` (`04_StoredProcedures.sql` + `07_SehirleriEkle.sql`, idempotent; mevcut fiyat ve loglara dokunmaz)
+- **Mevcut veriyi koruma:** `IlleriEkle.cmd` (`04_StoredProcedures.sql` + `07_SehirleriEkle.sql` + `08_FiyatAraliklari.sql`, idempotent; istasyon, güncelleme tarihi ve logları korur, fiyatları güncel bantlara çeker)
 
 ## Veritabanı Özeti (`AkaryakitOtomasyonu`)
 
@@ -59,8 +59,8 @@ dotnet build SatisOtomasyonv2\SatisOtomasyonv2.csproj
 > `00_RunAll.sql` ilgili veritabanını silip sıfırdan kurar. Ayrıntılı adımlar, bağlantı ayarları ve test notları için uygulama README'lerine bakın.
 >
 > **Mevcut `AkaryakitFiyatDB` verisini silmeden güncellemek için:** `AkaryakitFiyatOtomasyonu\IlleriEkle.cmd`
-> dosyasını çalıştırın (SP güncellemesi + 81 il / 12 ek istasyon / eksik fiyatlar; idempotent, mevcut fiyat ve
-> `FiyatLog` kayıtları korunur). Yeni kurulum için `AkaryakitFiyatOtomasyonu\Kurulum.cmd` kullanılabilir.
+> dosyasını çalıştırın (SP güncellemesi + 81 il / 12 ek istasyon / eksik fiyatlar + fiyat bantları; idempotent,
+> istasyonlar, güncelleme tarihleri ve `FiyatLog` kayıtları korunur). Yeni kurulum için `AkaryakitFiyatOtomasyonu\Kurulum.cmd` kullanılabilir.
 
 ## Depo Yapısı
 

@@ -28,7 +28,7 @@ namespace AkaryakitFiyatOtomasyonu
         {
             var pnl = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Header };
 
-            var lblBaslik = Tema.Etiket("Akaryakıt Fiyat Otomasyonu", 18f, Tema.Text, FontStyle.Bold);
+            var lblBaslik = Tema.Etiket("Akaryakıt Fiyat Otomasyonu", 18f, Tema.OnHeader, FontStyle.Bold);
             lblBaslik.Location = new Point(26, 12);
             pnl.Controls.Add(lblBaslik);
 
@@ -36,7 +36,7 @@ namespace AkaryakitFiyatOtomasyonu
             {
                 Text = "MSSQL · C# WinForms",
                 AutoSize = true,
-                BackColor = Tema.AccentSoft,
+                BackColor = Tema.Card,
                 ForeColor = Tema.Accent,
                 Font = Tema.Font(8.5f, FontStyle.Bold),
                 Padding = new Padding(8, 3, 8, 3),
@@ -68,7 +68,7 @@ namespace AkaryakitFiyatOtomasyonu
                 Text = "Stored Procedure ile",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
-                ForeColor = Tema.Accent,
+                ForeColor = Tema.OnHeaderMuted,
                 BackColor = Tema.Header,
                 Font = Tema.Font(9f, FontStyle.Bold)
             };
@@ -77,7 +77,7 @@ namespace AkaryakitFiyatOtomasyonu
                 Text = "●  Bağlanıyor...",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
-                ForeColor = Tema.Muted,
+                ForeColor = Tema.OnHeaderMuted,
                 BackColor = Tema.Header,
                 Font = Tema.Font(8.5f),
                 AutoEllipsis = true
@@ -126,7 +126,7 @@ namespace AkaryakitFiyatOtomasyonu
                 AutoSize = true,
                 BackColor = Tema.Header
             };
-            var lblMenu = Tema.Etiket("EKRANLAR", 8f, Tema.Muted, FontStyle.Bold);
+            var lblMenu = Tema.Etiket("EKRANLAR", 8f, Tema.OnHeaderMuted, FontStyle.Bold);
             lblMenu.Margin = new Padding(4, 0, 0, 10);
             akis.Controls.Add(lblMenu);
 
@@ -141,7 +141,7 @@ namespace AkaryakitFiyatOtomasyonu
             _btnMenuDegisim.Click += (s, e) => DegisimGoster();
             _btnMenuOzet.Click += (s, e) => OzetGoster();
 
-            var alt = Tema.Etiket("3 ekran  •  v1.1", 8f, Tema.Muted);
+            var alt = Tema.Etiket("3 ekran  •  v1.1", 8f, Tema.OnHeaderMuted);
             alt.AutoSize = false;
             alt.Dock = DockStyle.Bottom;
             alt.Height = 28;
@@ -206,9 +206,9 @@ namespace AkaryakitFiyatOtomasyonu
 
             Label alt;
             var k1 = KpiKart("İSTASYON SAYISI", Tema.Accent, "Aktif istasyon", out _lblKpi1Deger, out alt);
-            var k2 = KpiKart("YAKIT TÜRÜ SAYISI", Color.FromArgb(56, 189, 248), "Tanımlı yakıt", out _lblKpi2Deger, out alt);
+            var k2 = KpiKart("YAKIT TÜRÜ SAYISI", Tema.Header, "Tanımlı yakıt", out _lblKpi2Deger, out alt);
             var k3 = KpiKart("ORTALAMA FİYAT (₺)", Tema.Green, "Tüm kayıtların ortalaması", out _lblKpi3Deger, out alt);
-            var k4 = KpiKart("SON GÜNCELLEME TARİHİ", Color.FromArgb(167, 139, 250), "Kayıt bekleniyor", out _lblKpi4Deger, out _lblKpi4Alt);
+            var k4 = KpiKart("SON GÜNCELLEME TARİHİ", Tema.Amber, "Kayıt bekleniyor", out _lblKpi4Deger, out _lblKpi4Alt);
             _lblKpi4Deger.Font = Tema.Font(15f, FontStyle.Bold);
 
             tlp.Controls.Add(k1, 0, 0);
@@ -350,33 +350,36 @@ namespace AkaryakitFiyatOtomasyonu
             dgv.RowTemplate.Height = log ? 28 : 34;
             dgv.GridColor = Tema.Border;
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             dgv.Font = Tema.Font(8.8f);
 
+            /* Tablo başlığı: Petrol Ofisi kırmızısı zemin, beyaz yazı */
             dgv.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = Tema.CardSoft,
-                ForeColor = Tema.Text,
-                Font = Tema.Font(8.2f, FontStyle.Bold),
+                BackColor = Tema.Accent,
+                ForeColor = Color.White,
+                Font = Tema.Font(8.4f, FontStyle.Bold),
                 Alignment = DataGridViewContentAlignment.MiddleLeft,
                 Padding = new Padding(6, 0, 0, 0),
-                SelectionBackColor = Tema.CardSoft,
-                SelectionForeColor = Tema.Text
+                SelectionBackColor = Tema.Accent,
+                SelectionForeColor = Color.White
             };
+            /* Seçili satır: açık pembe zemin, bordo yazı */
             dgv.DefaultCellStyle = new DataGridViewCellStyle
             {
                 BackColor = Tema.Card,
                 ForeColor = Tema.Text,
-                SelectionBackColor = Tema.AccentSoft,
-                SelectionForeColor = Tema.Accent,
+                SelectionBackColor = Tema.RowSelected,
+                SelectionForeColor = Tema.AccentDark,
                 Padding = new Padding(6, 0, 0, 0),
                 FormatProvider = _tr
             };
             dgv.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = Color.FromArgb(13, 22, 36),
+                BackColor = Tema.RowAlt,
                 ForeColor = Tema.Text,
-                SelectionBackColor = Tema.AccentSoft,
-                SelectionForeColor = Tema.Accent
+                SelectionBackColor = Tema.RowSelected,
+                SelectionForeColor = Tema.AccentDark
             };
             dgv.DataError += (s, e) => e.ThrowException = false;
         }
@@ -505,9 +508,10 @@ namespace AkaryakitFiyatOtomasyonu
                 if (b == null) continue;
                 bool sec = b == aktif;
                 b.BackColor = sec ? Tema.Accent : Tema.Header;
-                b.ForeColor = sec ? Color.FromArgb(12, 20, 32) : Tema.Muted;
+                b.ForeColor = sec ? Tema.OnHeader : Tema.OnHeaderMuted;
                 b.Font = Tema.Font(9.5f, sec ? FontStyle.Bold : FontStyle.Regular);
-                b.FlatAppearance.MouseOverBackColor = sec ? Tema.Accent : Tema.CardSoft;
+                b.FlatAppearance.MouseOverBackColor = sec ? Tema.AccentHover : Tema.HeaderHover;
+                b.FlatAppearance.MouseDownBackColor = sec ? Tema.Accent : Tema.HeaderHover;
             }
         }
     }

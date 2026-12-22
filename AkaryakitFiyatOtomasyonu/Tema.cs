@@ -6,22 +6,41 @@ namespace AkaryakitFiyatOtomasyonu
 {
     /// <summary>
     /// Üç ekranlı uygulamanın renk, font ve küçük kontrol yardımcıları.
-    /// Tüm formlar aynı koyu lacivert / turuncu paleti kullanır.
+    /// Tüm formlar Petrol Ofisi tarzı kırmızı / bordo, beyaz kart ve
+    /// açık gri zemin paletini kullanır.
     /// </summary>
     internal static class Tema
     {
-        public static readonly Color Bg = Color.FromArgb(8, 14, 26);
-        public static readonly Color Header = Color.FromArgb(6, 11, 21);
-        public static readonly Color Card = Color.FromArgb(15, 25, 41);
-        public static readonly Color CardSoft = Color.FromArgb(20, 33, 52);
-        public static readonly Color Input = Color.FromArgb(12, 21, 35);
-        public static readonly Color Border = Color.FromArgb(38, 54, 77);
-        public static readonly Color Accent = Color.FromArgb(249, 115, 22);
-        public static readonly Color AccentSoft = Color.FromArgb(62, 39, 20);
-        public static readonly Color Text = Color.FromArgb(238, 244, 255);
-        public static readonly Color Muted = Color.FromArgb(148, 163, 184);
-        public static readonly Color Green = Color.FromArgb(34, 197, 94);
-        public static readonly Color Red = Color.FromArgb(248, 113, 113);
+        /* Zemin ve yüzeyler */
+        public static readonly Color Bg = Color.FromArgb(244, 245, 247);          // #F4F5F7
+        public static readonly Color Card = Color.FromArgb(255, 255, 255);        // #FFFFFF
+        public static readonly Color CardSoft = Color.FromArgb(247, 242, 243);    // #F7F2F3
+        public static readonly Color RowAlt = Color.FromArgb(250, 247, 248);      // #FAF7F8
+        public static readonly Color Input = Color.FromArgb(255, 255, 255);       // #FFFFFF
+        public static readonly Color Border = Color.FromArgb(229, 231, 235);      // #E5E7EB
+
+        /* Marka renkleri: Petrol Ofisi kırmızısı ve bordo tonları */
+        public static readonly Color Accent = Color.FromArgb(200, 16, 46);        // #C8102E
+        public static readonly Color AccentHover = Color.FromArgb(222, 27, 58);   // #DE1B3A
+        public static readonly Color AccentDark = Color.FromArgb(143, 11, 35);    // #8F0B23
+        public static readonly Color AccentSoft = Color.FromArgb(252, 232, 237);  // #FCE8ED
+        public static readonly Color RowSelected = Color.FromArgb(250, 220, 228); // #FADCE4
+
+        /* Başlık / sol menü (bordo zemin) */
+        public static readonly Color Header = Color.FromArgb(143, 11, 35);        // #8F0B23
+        public static readonly Color HeaderHover = Color.FromArgb(120, 9, 29);    // #78091D
+        public static readonly Color HeaderSoft = Color.FromArgb(176, 18, 44);    // #B0122C
+        public static readonly Color OnHeader = Color.FromArgb(255, 255, 255);
+        public static readonly Color OnHeaderMuted = Color.FromArgb(250, 214, 221);
+        public static readonly Color OnHeaderGreen = Color.FromArgb(134, 239, 172);
+        public static readonly Color OnHeaderRed = Color.FromArgb(255, 196, 196);
+
+        /* Metin ve durum renkleri */
+        public static readonly Color Text = Color.FromArgb(31, 41, 55);           // #1F2937
+        public static readonly Color Muted = Color.FromArgb(107, 114, 128);       // #6B7280
+        public static readonly Color Green = Color.FromArgb(21, 128, 61);         // #15803D
+        public static readonly Color Red = Color.FromArgb(185, 28, 28);           // #B91C1C
+        public static readonly Color Amber = Color.FromArgb(217, 119, 6);         // #D97706
 
         public static Font Font(float boyut, FontStyle stil = FontStyle.Regular)
         {
@@ -41,7 +60,7 @@ namespace AkaryakitFiyatOtomasyonu
             };
         }
 
-        /// <summary>Koyu kart görünümü ve ince kenarlık.</summary>
+        /// <summary>Beyaz kart görünümü ve ince açık gri kenarlık.</summary>
         public static Panel Kart()
         {
             var panel = new Panel
@@ -58,7 +77,7 @@ namespace AkaryakitFiyatOtomasyonu
             return panel;
         }
 
-        /// <summary>Sol menü butonu.</summary>
+        /// <summary>Sol menü butonu (bordo zemin, seçili menü kırmızı).</summary>
         public static Button MenuButonu(string metin, bool aktif)
         {
             var b = new Button
@@ -72,13 +91,13 @@ namespace AkaryakitFiyatOtomasyonu
                 Padding = new Padding(14, 0, 0, 0),
                 Font = Font(9.5f, aktif ? FontStyle.Bold : FontStyle.Regular),
                 BackColor = aktif ? Accent : Header,
-                ForeColor = aktif ? Color.FromArgb(12, 20, 32) : Muted,
+                ForeColor = aktif ? OnHeader : OnHeaderMuted,
                 Cursor = Cursors.Hand,
                 TabStop = false
             };
             b.FlatAppearance.BorderSize = 0;
-            b.FlatAppearance.MouseOverBackColor = aktif ? Accent : CardSoft;
-            b.FlatAppearance.MouseDownBackColor = aktif ? Accent : CardSoft;
+            b.FlatAppearance.MouseOverBackColor = aktif ? AccentHover : HeaderHover;
+            b.FlatAppearance.MouseDownBackColor = aktif ? Accent : HeaderHover;
             return b;
         }
 
@@ -103,7 +122,7 @@ namespace AkaryakitFiyatOtomasyonu
             return b;
         }
 
-        /// <summary>ComboBox'ı koyu temaya uygun biçimde çizer.</summary>
+        /// <summary>ComboBox'ı açık temaya uygun biçimde çizer.</summary>
         public static void ComboKur(ComboBox cbo)
         {
             cbo.FlatStyle = FlatStyle.Flat;
@@ -120,7 +139,7 @@ namespace AkaryakitFiyatOtomasyonu
                 bool secili = (e.State & DrawItemState.Selected) == DrawItemState.Selected
                               && (e.State & DrawItemState.ComboBoxEdit) != DrawItemState.ComboBoxEdit;
                 Color arka = secili ? AccentSoft : Input;
-                Color yazi = secili ? Accent : Text;
+                Color yazi = secili ? AccentDark : Text;
 
                 using (var firca = new SolidBrush(arka))
                     e.Graphics.FillRectangle(firca, e.Bounds);

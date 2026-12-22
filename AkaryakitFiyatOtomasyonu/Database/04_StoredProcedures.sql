@@ -52,16 +52,21 @@ GO
 /* ------------------------------------------------------------
    Grid: istasyon + şehir + yakıt + fiyat + güncelleme zamanı
    Tüm filtreler opsiyoneldir; NULL / boş / 0 ise uygulanmaz.
-     @Sehir      : yalnız o şehir
-     @IstasyonId : yalnız o istasyon
-     @YakitId    : yalnız o yakıt türü
-     @Arama      : istasyon adı, şehir veya yakıt adı içinde LIKE
+     @Sehir           : yalnız o şehir
+     @IstasyonId      : yalnız o istasyon
+     @YakitId         : yalnız o yakıt türü
+     @Arama           : istasyon adı, şehir veya yakıt adı içinde LIKE
+     @BaslangicTarihi : GuncellemeTarihi >= bu tarihin gün başı
+     @BitisTarihi     : GuncellemeTarihi < bu tarihin ertesi günü (gün sonu dahil)
+   Tarih parametreleri eklenirken eski imza korunur (varsayılan NULL).
    ------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_FiyatListele
-    @Sehir      NVARCHAR(40)  = NULL,
-    @IstasyonId INT           = NULL,
-    @YakitId    INT           = NULL,
-    @Arama      NVARCHAR(100) = NULL
+    @Sehir           NVARCHAR(40)  = NULL,
+    @IstasyonId      INT           = NULL,
+    @YakitId         INT           = NULL,
+    @Arama           NVARCHAR(100) = NULL,
+    @BaslangicTarihi DATETIME2(0)  = NULL,
+    @BitisTarihi     DATETIME2(0)  = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -84,6 +89,8 @@ BEGIN
            OR s.IstasyonAdi LIKE N'%' + @Arama + N'%'
            OR s.Sehir       LIKE N'%' + @Arama + N'%'
            OR y.YakitAdi    LIKE N'%' + @Arama + N'%')
+      AND (@BaslangicTarihi IS NULL OR f.GuncellemeTarihi >= CAST(@BaslangicTarihi AS DATE))
+      AND (@BitisTarihi IS NULL OR f.GuncellemeTarihi < DATEADD(DAY, 1, CAST(@BitisTarihi AS DATE)))
     ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi;
 END;
 GO

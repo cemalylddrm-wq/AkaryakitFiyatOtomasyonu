@@ -116,9 +116,9 @@ namespace AkaryakitFiyatOtomasyonu
                 Margin = new Padding(0)
             };
 
-            var btnEkle = Tema.IslemButonu("Ekle", Tema.Accent, Color.FromArgb(12, 20, 32));
+            var btnEkle = Tema.IslemButonu("Ekle", Tema.Accent, Color.White);
             var btnGuncelle = Tema.IslemButonu("Güncelle", Tema.CardSoft, Tema.Text);
-            var btnSil = Tema.IslemButonu("Sil", Color.FromArgb(92, 32, 42), Tema.Red);
+            var btnSil = Tema.IslemButonu("Sil", Tema.AccentSoft, Tema.Red);
             var btnTemizle = Tema.IslemButonu("Temizle", Tema.CardSoft, Tema.Text);
 
             btnGuncelle.Width = 82;

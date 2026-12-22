@@ -1,8 +1,18 @@
 # Akaryakıt Fiyat Otomasyonu
 
-MSSQL + C# WinForms (.NET Framework 4.8) ile hazırlanmış **üç ekranlı** koyu tema fiyat takip uygulaması.
+MSSQL + C# WinForms (.NET Framework 4.8) ile hazırlanmış **üç ekranlı**, Petrol Ofisi tarzı
+kırmızı–bordo / beyaz / açık gri temalı fiyat takip uygulaması.
 Uygulamadaki tüm okuma, ekleme, güncelleme ve silme işlemleri **Stored Procedure** ile yapılır;
 C# tarafında inline SQL yoktur.
+
+## Tema
+
+- Petrol Ofisi tarzı renk paleti: kırmızı **#C8102E**, bordo **#8F0B23** (başlık çubuğu ve sol menü),
+  beyaz **#FFFFFF** kartlar, açık gri **#F4F5F7** zemin.
+- Tablo başlıkları kırmızı zemin / beyaz yazı; seçili satırlar açık pembe (**#FADCE4**) zemin / bordo yazı,
+  alternatif satırlar **#FAF7F8**.
+- Tüm renkler `Tema.cs` içinde tanımlıdır; DataGridView, ComboBox, butonlar, KPI kartları ve başlık/menü
+  stilleri aynı paleti kullanır.
 
 ## Ekranlar
 
@@ -65,12 +75,17 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 | Antalya | Aytemiz Muratpaşa, Petrol Ofisi Konyaaltı |
 | Burdur | Aytemiz Burdur |
 
-- Fiyat formülü: yakıt taban fiyatı + `((IstasyonId - 1) % 17) × 0,35`
-  (Motorin 52,40 · Benzin 95 51,20 · Benzin 98 54,10 · LPG 27,30 · Gaz Yağı 40,00 · Fuel Oil 38,50).
+- Fiyat formülü: yakıt taban fiyatı + `((IstasyonId - 1) % 17) × 0,30`
+  (Motorin 56,20 · Benzin 95 54,20 · Benzin 98 57,20 · LPG 27,20 · Gaz Yağı 56,00 · Fuel Oil 54,00).
+  Bantlar: Motorin 56,20–61,00 · Benzin 95 54,20–59,00 · Benzin 98 57,20–62,00 ·
+  LPG 27,20–32,00 · Gaz Yağı 56,00–60,80 · Fuel Oil 54,00–58,80 (ortalama ≈ 53,08 ₺).
 - `03_SeedData.sql` idempotenttir (taze kurulumda 81 il / 93 istasyon / 558 fiyat üretir).
 - `07_SehirleriEkle.sql` aynı 81 il + 12 ek istasyon listesini **mevcut** bir `AkaryakitFiyatDB` veritabanına
   ekler; idempotenttir, transaction + TRY/CATCH kullanır ve mevcut istasyonlara, fiyatlara ve `FiyatLog`
-  kayıtlarına dokunmaz (ör. Shell Kadıköy / Motorin 44,35 ve LogId 1 korunur).
+  kayıtlarına dokunmaz (ör. Shell Kadıköy / Motorin 56,50 ve LogId 1 korunur).
+- `08_FiyatAraliklari.sql` mevcut veritabanındaki fiyatları yukarıdaki güncel bantlara çeker; idempotenttir,
+  `GuncellemeTarihi` ve `FiyatLog` kayıtlarını korur, toplu güncelleme sırasında log üretmemek için trigger'ı
+  yalnız işlem süresince (transaction içinde) devre dışı bırakıp yeniden etkinleştirir.
 
 ## Ekran Görüntüleri
 
@@ -99,14 +114,14 @@ AkaryakitFiyatOtomasyonu/
   App.config                  -> Bağlantı dizesi (değişmedi)
   Program.cs                  -> Giriş noktası
   Db.cs                       -> SP çağrıları, hata çevirisi
-  Tema.cs                     -> Koyu lacivert / turuncu tema yardımcıları
+  Tema.cs                     -> Petrol Ofisi tarzı kırmızı/bordo, beyaz kart, açık gri tema yardımcıları
   MainForm.cs                 -> Veri yükleme, ComboBox/SP ortak yardımcıları, KPI ve log yükleme
   MainForm.Ui.cs              -> Header, sol menü, KPI kartları, grid kolonları, alt durum şeridi
   MainForm.Gorunum.cs         -> Fiyat Görünümü ekranı (filtreler, arama, salt görüntüleme)
   MainForm.Degisim.cs         -> Fiyat Değişimi ekranı (CRUD, fark göstergesi, son FiyatLog)
   MainForm.Ozet.cs            -> SP / Log Özeti ekranı
   Kurulum.cmd                 -> Temiz kurulum (DB'yi sıfırdan oluşturur)
-  IlleriEkle.cmd              -> Mevcut DB'ye SP güncellemesi + 81 il/istasyon/fiyat ekleme
+  IlleriEkle.cmd              -> Mevcut DB'ye SP güncellemesi + 81 il/istasyon/fiyat ekleme + fiyat bantları (08)
   Database/
     00_RunAll.sql             -> Tüm kurulumu sırayla çalıştırır (01..06)
     01_CreateDatabase.sql     -> AkaryakitFiyatDB (silip yeniden oluşturur)
@@ -116,6 +131,7 @@ AkaryakitFiyatOtomasyonu/
     05_Trigger.sql            -> trg_FiyatKayitlari_Kontrol (değişmedi)
     06_DemoLog.sql            -> Trigger'ı gösteren örnek güncelleme (1 log kaydı)
     07_SehirleriEkle.sql      -> Mevcut DB için idempotent 81 il + ek istasyon + fiyat ekleme
+    08_FiyatAraliklari.sql    -> Mevcut fiyatları güncel bantlara çeken tek seferlik/idempotent UPDATE
 ```
 
 ## Kurulum
@@ -151,6 +167,8 @@ veriyi silmeden güncellemek için **`IlleriEkle.cmd`** dosyasına çift tıklay
    parametreleri dahil).
 2. `Database\07_SehirleriEkle.sql` — 81 il merkez istasyonunu, 12 ek istasyonu ve yalnız bu istasyonlara ait
    eksik fiyat çiftlerini ekler.
+3. `Database\08_FiyatAraliklari.sql` — mevcut fiyatları güncel, gerçekçi yakıt bantlarına çeker
+   (transaction içinde trigger geçici devre dışı bırakılır; `GuncellemeTarihi` ve `FiyatLog` korunur).
 
 Komut satırından:
 
@@ -158,10 +176,11 @@ Komut satırından:
 cd AkaryakitFiyatOtomasyonu
 sqlcmd -S "." -E -C -I -f 65001 -b -d AkaryakitFiyatDB -i "Database\04_StoredProcedures.sql"
 sqlcmd -S "." -E -C -I -f 65001 -b -d AkaryakitFiyatDB -i "Database\07_SehirleriEkle.sql"
+sqlcmd -S "." -E -C -I -f 65001 -b -d AkaryakitFiyatDB -i "Database\08_FiyatAraliklari.sql"
 ```
 
-Her iki script de idempotenttir; birden fazla kez çalıştırılabilir. Mevcut fiyatlar, istasyonlar ve
-loglar değişmez. Çalıştırmadan önce yedek almanız önerilir:
+Her üç script de idempotenttir; birden fazla kez çalıştırılabilir. Mevcut istasyonlar, güncelleme tarihleri
+ve loglar korunur; `08_FiyatAraliklari.sql` fiyatları güncel bantlara çeker. Çalıştırmadan önce yedek almanız önerilir:
 
 ```sql
 BACKUP DATABASE [AkaryakitFiyatDB]
@@ -169,8 +188,9 @@ BACKUP DATABASE [AkaryakitFiyatDB]
   WITH INIT;
 ```
 
-`00_RunAll.sql` ve `06_DemoLog.sql` değişmedi; `07_SehirleriEkle.sql` `00_RunAll.sql`'e dahil değildir
-(taze kurulumda veriler zaten `03_SeedData.sql` ile gelir), bağımsız çalıştırılır.
+`00_RunAll.sql` ve `06_DemoLog.sql` değişmedi; `07_SehirleriEkle.sql` ve `08_FiyatAraliklari.sql`
+`00_RunAll.sql`'e dahil değildir (taze kurulumda veriler ve yeni fiyat bantları zaten `03_SeedData.sql` ile gelir),
+bağımsız çalıştırılır.
 
 ## Çalıştırma
 
@@ -212,7 +232,7 @@ Farklı bir sunucu kullanılacaksa yalnızca `Data Source` değerini değiştirm
 | `sp_SehirListele` | — | Aktif istasyonlardaki farklı şehirler (81 il; "Tümü" C# tarafında eklenir) |
 | `sp_IstasyonListele` | `@Sehir NVARCHAR(40) = NULL` | İstasyon ComboBox kaynağı; opsiyonel şehir filtresi |
 | `sp_YakitListele` | — | Yakıt ComboBox kaynağı (6 yakıt) |
-| `sp_FiyatListele` | `@Sehir NVARCHAR(40) = NULL`, `@IstasyonId INT = NULL`, `@YakitId INT = NULL`, `@Arama NVARCHAR(100) = NULL` | JOIN'li fiyat listesi; `ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi`; `@Arama` istasyon adı / şehir / yakıt adı üzerinde `LIKE` |
+| `sp_FiyatListele` | `@Sehir NVARCHAR(40) = NULL`, `@IstasyonId INT = NULL`, `@YakitId INT = NULL`, `@Arama NVARCHAR(100) = NULL`, `@BaslangicTarihi DATETIME2(0) = NULL`, `@BitisTarihi DATETIME2(0) = NULL` | JOIN'li fiyat listesi; `ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi`; `@Arama` istasyon adı / şehir / yakıt adı üzerinde `LIKE`; tarih parametreleri `GuncellemeTarihi` üzerinde gün başı / ertesi gün başı ile opsiyonel aralık filtresi |
 | `sp_FiyatEkle` | `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + mükerrer kontrol; yeni `FiyatId` döndürür |
 | `sp_FiyatGuncelle` | `@FiyatId INT`, `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + güncelleme (trigger log yazar) |
 | `sp_FiyatSil` | `@FiyatId INT` | Seçili fiyat kaydını silme |
@@ -276,8 +296,17 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 ## Test Durumu
 
 - Derleme: **0 hata, 0 uyarı**
-- UI testleri (`UiTestUc`, üç ekranın tamamı): **154 kontrol başarılı, 0 hata**, 9 ekran görüntüsü,
-  12 mesaj kutusu senaryosu.
+- Tema doğrulaması (`TemaShots`, .NET 4.8 WinForms): **15 kontrol başarılı, 0 hata**, 8 ekran görüntüsü yenilendi.
+  - Form zemini `#F4F5F7`; kart, panel ve grid zeminleri beyaz; başlık/menü panelleri bordo `#8F0B23`.
+  - Tablo başlıkları `#C8102E` kırmızı zemin + beyaz yazı (Görünüm, Değişim, FiyatLog, Özet).
+  - Seçili satır `#FADCE4` açık pembe zemin + `#8F0B23` bordo yazı; alternatif satırlar `#FAF7F8`.
+  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 42 beyaz panel, 6 bordo panel.
+  - Ekran görüntüleri `docs/screenshots/` altında yenilendi; test güncellemesi sonrası veritabanı yedekten
+    geri yüklendi (93 istasyon, 81 il, 558 fiyat, ortalama 53,08 ₺, 2 mevcut `FiyatLog` kaydı korundu).
+  - `08_FiyatAraliklari.sql` mevcut veritabanına uygulandı: 558 fiyat güncellendi, ortalama 53,08 ₺,
+    `FiyatLog` 2 kayıt korundu, trigger etkin kaldı.
+- v1.1 işlevsel UI testleri (`UiTestUc`, üç ekranın tamamı): **154 kontrol başarılı, 0 hata**, 9 ekran görüntüsü,
+  12 mesaj kutusu senaryosu (tema değişikliği yalnız renk/stil katmanını etkiler; SP/CRUD akışına dokunulmadı).
   - İlk yükleme: üç ekranın görünürlüğü, sol menü, bağlantı bilgisi, combolar (82 şehir / 94 istasyon / 7 yakıt),
     558 satır, salt okunur görünüm gridi.
   - Fiyat Görünümü: İstanbul (24), Burdur (12), Shell Kadıköy (6), yakıt filtresi, arama ("Kadıköy", "Çankaya",
@@ -287,8 +316,7 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
     Silme onayı Hayır/Evet, noktalı ondalık girişle ekleme, güncelleme ve trigger logu, aynı fiyatta log üretilmemesi.
   - Güvenlik: doğrudan SQL ile negatif fiyat denemesi (trigger 50001) ve SP sıfır fiyat reddi (50010).
   - SP / Log Özeti overlay'i, Kapat, menü geçişleri ve final durum.
-- Testler, `04_StoredProcedures.sql` ve `07_SehirleriEkle.sql` uygulanmış yedekten geri yüklenen veritabanı
-  üzerinde çalıştırıldı; test sonrası veritabanı aynı yedekten geri yüklendi ve kullanıcı verisi doğrulandı
-  (93 istasyon, 81 il, 558 fiyat, 1 log; Shell Kadıköy / Motorin 44,35; LogId 1: BPET Levent / Benzin 95,
-  45,05 → 45,55).
-- Test harness'ı geçici klasörde tutulur (`uitest_uc`, depoya dahil değildir); eski `uitest_sade` kullanılmaz.
+- Güncel veritabanı durumu (22.12.2026): 93 istasyon, 81 il, 558 fiyat (ortalama 53,08 ₺), 6 yakıt,
+  **2 mevcut `FiyatLog` kaydı**; Shell Kadıköy / Motorin 56,50; LogId 1: BPET Levent / Benzin 95, 45,05 → 45,55.
+  `08_FiyatAraliklari.sql` uygulandı, `trg_FiyatKayitlari_Kontrol` etkin.
+- Test harness'ları geçici klasörde tutulur (`uitest_uc`, `tema_shots`; depoya dahil değildir).

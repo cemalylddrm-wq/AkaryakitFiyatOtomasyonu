@@ -19,13 +19,13 @@ namespace AkaryakitFiyatOtomasyonu
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int ozellik, ref int deger, int boyut);
 
-        /// <summary>Windows 10/11'de başlık çubuğunu koyu temaya çevirir.</summary>
+        /// <summary>Windows 10/11'de başlık çubuğunu açık temaya uygun tutar.</summary>
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
             try
             {
-                int acik = 1;
+                int acik = 0;
                 if (DwmSetWindowAttribute(Handle, 20, ref acik, sizeof(int)) != 0)
                     DwmSetWindowAttribute(Handle, 19, ref acik, sizeof(int));
             }
@@ -109,11 +109,11 @@ namespace AkaryakitFiyatOtomasyonu
             try
             {
                 _lblBaglanti.Text = "●  Bağlanıyor...";
-                _lblBaglanti.ForeColor = Tema.Muted;
+                _lblBaglanti.ForeColor = Tema.OnHeaderMuted;
 
                 string sunucu = Db.SunucuBilgisi();
                 _lblBaglanti.Text = "●  Bağlı  •  " + sunucu;
-                _lblBaglanti.ForeColor = Tema.Green;
+                _lblBaglanti.ForeColor = Tema.OnHeaderGreen;
 
                 bool eski = _yukleniyor;
                 _yukleniyor = true;
@@ -140,7 +140,7 @@ namespace AkaryakitFiyatOtomasyonu
             catch (Exception ex)
             {
                 _lblBaglanti.Text = "●  Bağlantı yok";
-                _lblBaglanti.ForeColor = Tema.Red;
+                _lblBaglanti.ForeColor = Tema.OnHeaderRed;
                 string mesaj = Db.HataMesaji(ex);
                 Durum(mesaj, Tema.Red);
                 MessageBox.Show(this,
