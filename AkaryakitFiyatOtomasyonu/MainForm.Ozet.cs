@@ -66,7 +66,7 @@ namespace AkaryakitFiyatOtomasyonu
 
             var lblSp = new Label
             {
-                Text = "sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama)  •  sp_FiyatEkle  •  sp_FiyatGuncelle  •  sp_FiyatSil  •  sp_DashboardOzet",
+                Text = "sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @BaslangicTarihi, @BitisTarihi)  •  sp_FiyatEkle  •  sp_FiyatGuncelle  •  sp_FiyatSil  •  sp_DashboardOzet",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Tema.Muted,

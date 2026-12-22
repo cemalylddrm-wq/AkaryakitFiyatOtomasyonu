@@ -122,6 +122,31 @@ namespace AkaryakitFiyatOtomasyonu
             return b;
         }
 
+        /// <summary>Açık temaya uygun tarih seçici (gg.aa.yyyy).</summary>
+        public static void TarihKutusu(DateTimePicker dtp, DateTime baslangic)
+        {
+            dtp.Format = DateTimePickerFormat.Custom;
+            dtp.CustomFormat = "dd.MM.yyyy";
+            dtp.Font = Font(9.5f);
+            dtp.Value = baslangic;
+            dtp.CalendarMonthBackground = Card;
+            dtp.CalendarForeColor = Text;
+            dtp.CalendarTitleBackColor = Header;
+            dtp.CalendarTitleForeColor = OnHeader;
+            dtp.CalendarTrailingForeColor = Muted;
+        }
+
+        /// <summary>Açık temaya uygun onay kutusu.</summary>
+        public static void OnayKutusu(CheckBox chk)
+        {
+            chk.AutoSize = true;
+            chk.BackColor = Card;
+            chk.ForeColor = Text;
+            chk.Font = Font(9f, FontStyle.Bold);
+            chk.Cursor = Cursors.Hand;
+            chk.UseVisualStyleBackColor = false;
+        }
+
         /// <summary>ComboBox'ı açık temaya uygun biçimde çizer.</summary>
         public static void ComboKur(ComboBox cbo)
         {

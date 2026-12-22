@@ -45,6 +45,9 @@ namespace AkaryakitFiyatOtomasyonu
         private ComboBox _cboGIstasyon;
         private ComboBox _cboGYakit;
         private TextBox _txtGArama;
+        private CheckBox _chkTarihFiltresi;
+        private DateTimePicker _dtpBaslangicTarihi;
+        private DateTimePicker _dtpBitisTarihi;
         private Label _lblGorunumAdet;
         private Panel _pnlGorunum;
 
@@ -262,8 +265,13 @@ namespace AkaryakitFiyatOtomasyonu
             }
         }
 
-        /// <summary>Fiyat gridlerinin ortak SP çağrısı; boş filtreler gönderilmez.</summary>
-        private DataTable FiyatTablosu(string sehir, int yakitId, int istasyonId, string arama)
+        /// <summary>
+        /// Fiyat gridlerinin ortak SP çağrısı; boş filtreler gönderilmez.
+        /// Tarih aralığı verilirse yalnız başlangıç günü ve bitiş günü dahil
+        /// (gün sonu 23:59:59'a kadar) kayıtlar döner.
+        /// </summary>
+        private DataTable FiyatTablosu(string sehir, int yakitId, int istasyonId, string arama,
+            DateTime? baslangicTarihi = null, DateTime? bitisTarihi = null)
         {
             var parametreler = new List<SqlParameter>();
             if (!string.IsNullOrWhiteSpace(sehir))
@@ -274,6 +282,10 @@ namespace AkaryakitFiyatOtomasyonu
                 parametreler.Add(Db.P("@IstasyonId", istasyonId));
             if (!string.IsNullOrWhiteSpace(arama))
                 parametreler.Add(Db.P("@Arama", arama.Trim()));
+            if (baslangicTarihi.HasValue)
+                parametreler.Add(Db.P("@BaslangicTarihi", baslangicTarihi.Value.Date));
+            if (bitisTarihi.HasValue)
+                parametreler.Add(Db.P("@BitisTarihi", bitisTarihi.Value.Date));
 
             return Db.Listele("sp_FiyatListele", parametreler.ToArray());
         }

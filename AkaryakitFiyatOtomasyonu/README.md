@@ -22,15 +22,23 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 
 ### 1. Fiyat Görünümü (salt görüntüleme)
 
-- Filtre çubuğu: **Şehir**, **İstasyon**, **Yakıt Türü**, **ARA** (serbest metin) ve **Temizle**.
-- Filtreler ve arama doğrudan `sp_FiyatListele` parametreleridir (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`);
-  seçim değiştikçe grid anında süzülür. Boş bırakılan filtreler SP'ye gönderilmez.
+- Filtre çubuğu iki satırdır:
+  - 1. satır: **Şehir**, **İstasyon**, **Yakıt Türü**, **ARA** (serbest metin) ve **Temizle**.
+  - 2. satır: **Tarih Filtresi** onay kutusu (varsayılan kapalı) ile **Başlangıç Tarihi** ve **Bitiş Tarihi**
+    (`DateTimePicker`, `gg.aa.yyyy`). Onay kutusu işaretlenince tarih seçicileri etkinleşir ve grid
+    `sp_FiyatListele` parametreleriyle (`@BaslangicTarihi`, `@BitisTarihi`) `GuncellemeTarihi` üzerinden
+    başlangıç gününün başından bitiş gününün **23:59:59**'una kadar (gün sonu dahil) süzülür. Onay kutusu
+    kapalıyken tarih parametreleri gönderilmez, tüm kayıtlar listelenir.
+- Şehir, istasyon, yakıt, arama ve tarih filtreleri doğrudan `sp_FiyatListele` parametreleridir
+  (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, `@BaslangicTarihi`, `@BitisTarihi`); değişimde grid
+  anında yenilenir. Boş bırakılan filtreler SP'ye gönderilmez.
 - Şehir seçilince İstasyon listesi o şehre daralır (`sp_IstasyonListele @Sehir`).
 - Arama; istasyon adı, şehir ve yakıt adı üzerinde `LIKE` ile çalışır (veritabanı collation'ı `Turkish_CI_AS`,
   büyük/küçük harf duyarsız).
 - Grid 5 sütun: **İstasyon Adı, Şehir, Yakıt Türü, Fiyat (₺), Güncelleme Zamanı**
   (sıralama: şehir, istasyon, yakıt).
-- **Temizle:** tüm filtreleri ve aramayı sıfırlar.
+- **Temizle:** tüm filtreleri ve aramayı sıfırlar; tarih filtresini kapatır, tarih alanlarını bugüne
+  döndürür ve tarih seçicilerini pasifleştirir.
 - Bu ekranda Ekle / Güncelle / Sil butonu yoktur; altta "Fiyat değiştirmek için sol menüden
   Fiyat Değişimi ekranına geçin." notu yer alır.
 
@@ -56,7 +64,7 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 
 ### 3. SP / Log Özeti
 
-- Mevcut özet ekranı korunur: SP listesi (`sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama)`,
+- Mevcut özet ekranı korunur: SP listesi (`sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @BaslangicTarihi, @BitisTarihi)`,
   `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`), trigger'ın yazdığı
   **son 10 fiyat değişikliği** (`FiyatLog`) ve **Kapat** butonu.
 - Sol menüden açılır; Kapat ile veya menüden diğer ekran seçilerek çıkılır.
@@ -99,6 +107,10 @@ Görüntüler depo kökündeki [`docs/screenshots/`](../docs/screenshots) klasö
 |---|---|
 | ![Burdur filtresi](../docs/screenshots/03_gorunum_burdur.png) | ![SP / Log Özeti](../docs/screenshots/08_sp_log_ozeti.png) |
 
+| Fiyat Görünümü — Tarih Filtresi (22.12.2026, gün sonu dahil) |
+|---|
+| ![Tarih filtresi](../docs/screenshots/09_tarih_filtresi.png) |
+
 | Fiyat Değişimi — boş form | Fiyat Değişimi — seçili kayıt |
 |---|---|
 | ![Fiyat Değişimi boş](../docs/screenshots/04_degisim_bos.png) | ![Fiyat Değişimi seçili](../docs/screenshots/05_degisim_secili.png) |
@@ -117,7 +129,7 @@ AkaryakitFiyatOtomasyonu/
   Tema.cs                     -> Petrol Ofisi tarzı kırmızı/bordo, beyaz kart, açık gri tema yardımcıları
   MainForm.cs                 -> Veri yükleme, ComboBox/SP ortak yardımcıları, KPI ve log yükleme
   MainForm.Ui.cs              -> Header, sol menü, KPI kartları, grid kolonları, alt durum şeridi
-  MainForm.Gorunum.cs         -> Fiyat Görünümü ekranı (filtreler, arama, salt görüntüleme)
+  MainForm.Gorunum.cs         -> Fiyat Görünümü ekranı (filtreler, tarih filtresi, arama, salt görüntüleme)
   MainForm.Degisim.cs         -> Fiyat Değişimi ekranı (CRUD, fark göstergesi, son FiyatLog)
   MainForm.Ozet.cs            -> SP / Log Özeti ekranı
   Kurulum.cmd                 -> Temiz kurulum (DB'yi sıfırdan oluşturur)
@@ -232,7 +244,7 @@ Farklı bir sunucu kullanılacaksa yalnızca `Data Source` değerini değiştirm
 | `sp_SehirListele` | — | Aktif istasyonlardaki farklı şehirler (81 il; "Tümü" C# tarafında eklenir) |
 | `sp_IstasyonListele` | `@Sehir NVARCHAR(40) = NULL` | İstasyon ComboBox kaynağı; opsiyonel şehir filtresi |
 | `sp_YakitListele` | — | Yakıt ComboBox kaynağı (6 yakıt) |
-| `sp_FiyatListele` | `@Sehir NVARCHAR(40) = NULL`, `@IstasyonId INT = NULL`, `@YakitId INT = NULL`, `@Arama NVARCHAR(100) = NULL`, `@BaslangicTarihi DATETIME2(0) = NULL`, `@BitisTarihi DATETIME2(0) = NULL` | JOIN'li fiyat listesi; `ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi`; `@Arama` istasyon adı / şehir / yakıt adı üzerinde `LIKE`; tarih parametreleri `GuncellemeTarihi` üzerinde gün başı / ertesi gün başı ile opsiyonel aralık filtresi |
+| `sp_FiyatListele` | `@Sehir NVARCHAR(40) = NULL`, `@IstasyonId INT = NULL`, `@YakitId INT = NULL`, `@Arama NVARCHAR(100) = NULL`, `@BaslangicTarihi DATETIME2(0) = NULL`, `@BitisTarihi DATETIME2(0) = NULL` | JOIN'li fiyat listesi; `ORDER BY s.Sehir, s.IstasyonAdi, y.YakitAdi`; `@Arama` istasyon adı / şehir / yakıt adı üzerinde `LIKE`; tarih parametreleri `GuncellemeTarihi` üzerinde gün başı / ertesi gün başı ile opsiyonel aralık filtresi (bitiş günü 23:59:59 dahil) |
 | `sp_FiyatEkle` | `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + mükerrer kontrol; yeni `FiyatId` döndürür |
 | `sp_FiyatGuncelle` | `@FiyatId INT`, `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + güncelleme (trigger log yazar) |
 | `sp_FiyatSil` | `@FiyatId INT` | Seçili fiyat kaydını silme |
@@ -274,9 +286,11 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 ## İş Akışları (Sunum Notları)
 
 - **Fiyat Görünümü:** Şehir seçilince İstasyon ComboBox'ı `sp_IstasyonListele @Sehir` ile o şehre daralır;
-  her filtre/arama değişiminde grid `sp_FiyatListele` parametreleriyle yeniden doldurulur ve sağ üstteki
-  sayaç (`558 kayıt`, `12 kayıt`, `1 kayıt` ...) güncellenir. KPI kartları ve log özeti tüm kayıtlar için
-  global kalır. Temizle tüm filtreleri sıfırlar.
+  her filtre/arama/tarih değişiminde grid `sp_FiyatListele` parametreleriyle yeniden doldurulur ve sağ üstteki
+  sayaç (`558 kayıt`, `12 kayıt`, `1 kayıt` ...) güncellenir. Tarih Filtresi onay kutusu işaretliyken
+  Başlangıç Tarihi ve Bitiş Tarihi seçicileri etkinleşir; bitiş günü 23:59:59'a kadar dahil edilir.
+  KPI kartları ve log özeti tüm kayıtlar için global kalır. Temizle tüm filtreleri, aramayı ve tarih
+  filtresini sıfırlar.
 - **Fiyat Değişimi — seçim:** İstasyon + yakıt seçilince `sp_FiyatListele` (`@IstasyonId`, `@YakitId`) ile
   mevcut kayıt aranır; varsa fiyat kutusu dolar, kayıt sol gridde seçilir ve fark panelinde
   "Kayıt #id • İstasyon • Yakıt" görünür. Yoksa "Yeni kayıt" moduna geçilir.
@@ -296,16 +310,19 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 ## Test Durumu
 
 - Derleme: **0 hata, 0 uyarı**
-- Tema doğrulaması (`TemaShots`, .NET 4.8 WinForms): **15 kontrol başarılı, 0 hata**, 8 ekran görüntüsü yenilendi.
+- Tema + tarih filtresi doğrulaması (`TemaShots`, .NET 4.8 WinForms): **30 kontrol başarılı, 0 hata**,
+  9 ekran görüntüsü yenilendi.
   - Form zemini `#F4F5F7`; kart, panel ve grid zeminleri beyaz; başlık/menü panelleri bordo `#8F0B23`.
   - Tablo başlıkları `#C8102E` kırmızı zemin + beyaz yazı (Görünüm, Değişim, FiyatLog, Özet).
   - Seçili satır `#FADCE4` açık pembe zemin + `#8F0B23` bordo yazı; alternatif satırlar `#FAF7F8`.
-  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 42 beyaz panel, 6 bordo panel.
-  - Ekran görüntüleri `docs/screenshots/` altında yenilendi; test güncellemesi sonrası veritabanı yedekten
-    geri yüklendi (93 istasyon, 81 il, 558 fiyat, ortalama 53,08 ₺, 2 mevcut `FiyatLog` kaydı korundu).
-  - `08_FiyatAraliklari.sql` mevcut veritabanına uygulandı: 558 fiyat güncellendi, ortalama 53,08 ₺,
-    `FiyatLog` 2 kayıt korundu, trigger etkin kaldı.
-- v1.1 işlevsel UI testleri (`UiTestUc`, üç ekranın tamamı): **154 kontrol başarılı, 0 hata**, 9 ekran görüntüsü,
+  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 45 beyaz panel, 6 bordo panel.
+  - **Fiyat Görünümü tarih filtresi:** `Tarih Filtresi` CheckBox'ı varsayılan kapalı ve tarih seçicileri
+    pasif; işaretlenince `Başlangıç Tarihi` / `Bitiş Tarihi` (`gg.aa.yyyy`) etkinleşir, seçilen gün aralığı
+    SP ile süzülür (gün sonu 23:59:59 dahil), veri olmayan aralık 0 kayıt döndürür, onay kutusu kapanınca
+    tüm kayıtlar gelir; `Temizle` tarih filtresini kapatır, alanları bugüne sıfırlar ve tüm kayıtları getirir.
+  - Testler salt okunur çalıştırıldı; veritabanına yazılmadı. Test anındaki mevcut veritabanı: 93 istasyon,
+    81 il, 558 fiyat (ortalama 79,37 ₺), 560 `FiyatLog` kaydı; `trg_FiyatKayitlari_Kontrol` etkin.
+- Önceki v1.1 işlevsel UI testleri (`UiTestUc`, üç ekranın tamamı): **154 kontrol başarılı, 0 hata**, 9 ekran görüntüsü,
   12 mesaj kutusu senaryosu (tema değişikliği yalnız renk/stil katmanını etkiler; SP/CRUD akışına dokunulmadı).
   - İlk yükleme: üç ekranın görünürlüğü, sol menü, bağlantı bilgisi, combolar (82 şehir / 94 istasyon / 7 yakıt),
     558 satır, salt okunur görünüm gridi.
@@ -316,7 +333,4 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
     Silme onayı Hayır/Evet, noktalı ondalık girişle ekleme, güncelleme ve trigger logu, aynı fiyatta log üretilmemesi.
   - Güvenlik: doğrudan SQL ile negatif fiyat denemesi (trigger 50001) ve SP sıfır fiyat reddi (50010).
   - SP / Log Özeti overlay'i, Kapat, menü geçişleri ve final durum.
-- Güncel veritabanı durumu (22.12.2026): 93 istasyon, 81 il, 558 fiyat (ortalama 53,08 ₺), 6 yakıt,
-  **2 mevcut `FiyatLog` kaydı**; Shell Kadıköy / Motorin 56,50; LogId 1: BPET Levent / Benzin 95, 45,05 → 45,55.
-  `08_FiyatAraliklari.sql` uygulandı, `trg_FiyatKayitlari_Kontrol` etkin.
 - Test harness'ları geçici klasörde tutulur (`uitest_uc`, `tema_shots`; depoya dahil değildir).

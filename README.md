@@ -7,7 +7,7 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 
 | Klasör | Uygulama | Veritabanı | README |
 |---|---|---|---|
-| `AkaryakitFiyatOtomasyonu/` | Üç ekranlı Petrol Ofisi tarzı tema (kırmızı/bordo, beyaz kart, açık gri zemin): **Fiyat Görünümü** (salt görüntüleme; şehir / istasyon / yakıt filtreleri + arama), **Fiyat Değişimi** (Ekle–Güncelle–Sil, eski → yeni fark göstergesi, son `FiyatLog`), **SP / Log Özeti**; 81 il, 93 istasyon, 558 fiyat | `AkaryakitFiyatDB` | [README](AkaryakitFiyatOtomasyonu/README.md) |
+| `AkaryakitFiyatOtomasyonu/` | Üç ekranlı Petrol Ofisi tarzı tema (kırmızı/bordo, beyaz kart, açık gri zemin): **Fiyat Görünümü** (salt görüntüleme; şehir / istasyon / yakıt / tarih filtreleri + arama), **Fiyat Değişimi** (Ekle–Güncelle–Sil, eski → yeni fark göstergesi, son `FiyatLog`), **SP / Log Özeti**; 81 il, 93 istasyon, 558 fiyat | `AkaryakitFiyatDB` | [README](AkaryakitFiyatOtomasyonu/README.md) |
 | `SatisOtomasyonv2/` | Geniş panel: BPET Fiyat Panosu (81 il + 23 başkent, 6 yakıt sütunu), 10 form, zam/indirim, sevkiyat ve fiyat geçmişi | `AkaryakitOtomasyonu` | [README](SatisOtomasyonv2/README.md) |
 
 ## Ekran Görüntüleri — Akaryakıt Fiyat Otomasyonu
@@ -23,6 +23,10 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 | Fiyat Değişimi — seçili kayıt | SP / Log Özeti |
 |---|---|
 | ![Fiyat Değişimi seçili](docs/screenshots/05_degisim_secili.png) | ![SP / Log Özeti](docs/screenshots/08_sp_log_ozeti.png) |
+
+| Fiyat Görünümü — Tarih Filtresi (gün sonu dahil) |
+|---|
+| ![Tarih filtresi](docs/screenshots/09_tarih_filtresi.png) |
 
 ## Veritabanı Özeti (`AkaryakitFiyatDB`)
 
@@ -65,7 +69,7 @@ dotnet build SatisOtomasyonv2\SatisOtomasyonv2.csproj
 ## Depo Yapısı
 
 ```text
-AkaryakitFiyatOtomasyonu/   Üç ekranlı uygulama + kendi Database scriptleri (01..07)
+AkaryakitFiyatOtomasyonu/   Üç ekranlı uygulama + kendi Database scriptleri (01..08)
 SatisOtomasyonv2/           Geniş panel uygulaması
 Database/                   AkaryakitOtomasyonu SQL scriptleri
 sql/                        EticaretSatisDB (e-ticaret) SQL alıştırmaları
