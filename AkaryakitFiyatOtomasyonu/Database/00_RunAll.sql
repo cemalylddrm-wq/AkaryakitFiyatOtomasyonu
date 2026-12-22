@@ -13,6 +13,7 @@
 :r Database\04_StoredProcedures.sql
 :r Database\05_Trigger.sql
 :r Database\06_DemoLog.sql
+:r Database\07_EskiKayitlar.sql
 
 PRINT N'=====================================================';
 PRINT N'AkaryakitFiyatDB kurulumu başarıyla tamamlandı.';

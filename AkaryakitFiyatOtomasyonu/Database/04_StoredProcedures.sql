@@ -243,14 +243,24 @@ END;
 GO
 
 /* ------------------------------------------------------------
-   Son 10 fiyat değişikliği (SP / Log Özeti ekranı ve alt şerit)
+   FiyatLog kayıtları (SP / Log Özeti ekranı ve alt şerit)
+   @Adet verilmezse (NULL) tüm kayıtlar döner; böylece eski
+   parametresiz çağrılar geriye uyumlu kalır ve geçmiş kayıtlar da
+   son 10 satıra takılmadan listelenebilir. @Adet > 0 verilirse
+   yalnız en yeni @Adet kayıt döner.
    ------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_LogOzeti
+    @Adet INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT TOP (10)
+    DECLARE @Limit INT = CASE
+        WHEN @Adet IS NULL OR @Adet <= 0 THEN 2147483647
+        ELSE @Adet
+    END;
+
+    SELECT TOP (@Limit)
            l.LogId,
            l.FiyatId,
            l.IstasyonId,

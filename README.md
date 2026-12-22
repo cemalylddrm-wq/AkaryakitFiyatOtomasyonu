@@ -24,18 +24,18 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 |---|---|
 | ![Fiyat Değişimi seçili](docs/screenshots/05_degisim_secili.png) | ![SP / Log Özeti](docs/screenshots/08_sp_log_ozeti.png) |
 
-| Fiyat Görünümü — Tek Tarih Filtresi (19.12.2026, 5 geçmiş kayıt) |
+| Fiyat Görünümü — Tek Tarih Filtresi (22.12.2026, 558 kayıt) |
 |---|
 | ![Tarih filtresi](docs/screenshots/09_tarih_filtresi.png) |
 
 ## Veritabanı Özeti (`AkaryakitFiyatDB`)
 
 - **4 tablo:** `YakitTurleri`, `Istasyonlar`, `FiyatKayitlari`, `FiyatLog`
-- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, opsiyonel `@Tarih`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti` (parametresiz çağrıda son 10 kayıt)
+- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, opsiyonel `@Tarih`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti` (`@Adet INT = NULL`; parametresiz çağrıda tüm kayıtlar, geçmiş dahil)
 - **1 trigger:** `trg_FiyatKayitlari_Kontrol` — fiyat ≤ 0 engeli, UPDATE'te `FiyatLog` kaydı (değişmedi)
-- **Örnek veri:** 81 il, 93 istasyon (81 il merkezi + 12 ek istasyon), 6 yakıt, 558 fiyat kaydı (533 güncel + 25 geçmiş tarihli), 585 `FiyatLog` kaydı
+- **Örnek veri:** 81 il, 93 istasyon (81 il merkezi + 12 ek istasyon), 6 yakıt, 558 fiyat kaydı, 652 `FiyatLog` kaydı (562 `Güncelleme` + 90 `Geçmiş Kayıt`)
 - **Mevcut veriyi koruma:** `IlleriEkle.cmd` (`04_StoredProcedures.sql` + `07_SehirleriEkle.sql` + `08_FiyatAraliklari.sql`, idempotent; istasyon, güncelleme tarihi ve logları korur, fiyatları güncel bantlara çeker)
-- **Geçmiş tarihli kayıtlar:** `Database/07_EskiKayitlar.sql` son 30 güne yayılmış 3, 7, 14, 21 ve 30 gün önceki kayıtları (her tarih için 5) ekler; idempotenttir, `FiyatKayitlari` UNIQUE kısıtını ve trigger'ı korur
+- **Geçmiş tarihli kayıtlar:** `Database/07_EskiKayitlar.sql` son 30 güne yayılmış 30 gün × 3 = 90 `Geçmiş Kayıt` logunu yalnızca `FiyatLog`'a ekler; `FiyatKayitlari` verisine, UNIQUE kısıta ve trigger'a dokunmaz, idempotenttir ve `00_RunAll.sql` kurulumuna dahildir
 
 ## Veritabanı Özeti (`AkaryakitOtomasyonu`)
 
@@ -61,7 +61,7 @@ sqlcmd -S "." -E -C -I -f 65001 -b -i "Database\00_RunAll.sql"
 dotnet build SatisOtomasyonv2\SatisOtomasyonv2.csproj
 ```
 
-> `00_RunAll.sql` ilgili veritabanını silip sıfırdan kurar. Ayrıntılı adımlar, bağlantı ayarları ve test notları için uygulama README'lerine bakın.
+> `00_RunAll.sql` ilgili veritabanını silip sıfırdan kurar (`AkaryakitFiyatOtomasyonu` için `01`–`07`, 90 geçmiş log dahil). Ayrıntılı adımlar, bağlantı ayarları ve test notları için uygulama README'lerine bakın.
 >
 > **Mevcut `AkaryakitFiyatDB` verisini silmeden güncellemek için:** `AkaryakitFiyatOtomasyonu\IlleriEkle.cmd`
 > dosyasını çalıştırın (SP güncellemesi + 81 il / 12 ek istasyon / eksik fiyatlar + fiyat bantları; idempotent,
