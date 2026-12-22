@@ -28,7 +28,8 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
     (`DateTimePicker`, `gg.aa.yyyy`). Onay kutusu işaretlenince tarih seçicileri etkinleşir ve grid
     `sp_FiyatListele` parametreleriyle (`@BaslangicTarihi`, `@BitisTarihi`) `GuncellemeTarihi` üzerinden
     başlangıç gününün başından bitiş gününün **23:59:59**'una kadar (gün sonu dahil) süzülür. Onay kutusu
-    kapalıyken tarih parametreleri gönderilmez, tüm kayıtlar listelenir.
+    kapalıyken tarih parametreleri gönderilmez, tüm kayıtlar listelenir. `07_EskiKayitlar.sql` ile geçmiş
+    tarihlere dağıtılan kayıtlar da seçilen gün/aralıkta listelenir.
 - Şehir, istasyon, yakıt, arama ve tarih filtreleri doğrudan `sp_FiyatListele` parametreleridir
   (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, `@BaslangicTarihi`, `@BitisTarihi`); değişimde grid
   anında yenilenir. Boş bırakılan filtreler SP'ye gönderilmez.
@@ -65,8 +66,13 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 ### 3. SP / Log Özeti
 
 - Mevcut özet ekranı korunur: SP listesi (`sp_FiyatListele (@Sehir, @IstasyonId, @YakitId, @Arama, @BaslangicTarihi, @BitisTarihi)`,
-  `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`), trigger'ın yazdığı
-  **son 10 fiyat değişikliği** (`FiyatLog`) ve **Kapat** butonu.
+  `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti (@BaslangicTarihi, @BitisTarihi)`),
+  trigger'ın yazdığı `FiyatLog` kayıtları ve **Kapat** butonu.
+- **Tarih filtresi çubuğu:** **Tarih Filtresi** onay kutusu (varsayılan kapalı), **Başlangıç Tarihi** ve
+  **Bitiş Tarihi** (`DateTimePicker`, `gg.aa.yyyy`; varsayılan aralık son 30 gün). Onay kutusu kapalıyken
+  `sp_LogOzeti` parametresiz çağrılır ve **son 10** fiyat değişikliği listelenir; açıkken seçiciler etkinleşir,
+  `@BaslangicTarihi` / `@BitisTarihi` gönderilir ve `LogTarihi` seçilen aralıkta olan tüm kayıtlar
+  (bitiş günü **23:59:59** dahil) en yeniden eskiye listelenir. Etiket, seçilen aralığı ve kayıt sayısını gösterir.
 - Sol menüden açılır; Kapat ile veya menüden diğer ekran seçilerek çıkılır.
 
 ## Veri
@@ -83,17 +89,26 @@ ve alt durum şeridi (son işlem + SP/trigger bilgisi) üç ekranda ortaktır.
 | Antalya | Aytemiz Muratpaşa, Petrol Ofisi Konyaaltı |
 | Burdur | Aytemiz Burdur |
 
-- Fiyat formülü: yakıt taban fiyatı + `((IstasyonId - 1) % 17) × 0,30`
-  (Motorin 56,20 · Benzin 95 54,20 · Benzin 98 57,20 · LPG 27,20 · Gaz Yağı 56,00 · Fuel Oil 54,00).
-  Bantlar: Motorin 56,20–61,00 · Benzin 95 54,20–59,00 · Benzin 98 57,20–62,00 ·
-  LPG 27,20–32,00 · Gaz Yağı 56,00–60,80 · Fuel Oil 54,00–58,80 (ortalama ≈ 53,08 ₺).
+- `03_SeedData.sql` başlangıç formülü: yakıt taban fiyatı + `((IstasyonId - 1) % 17) × 0,30`
+  (Motorin 56,20 · Benzin 95 54,20 · Benzin 98 57,20 · LPG 27,20 · Gaz Yağı 56,00 · Fuel Oil 54,00;
+  ortalama ≈ 53,08 ₺). Canlı veritabanındaki fiyatlar 22.12.2026 18:51 itibarıyla güncel aralıklardadır:
+  Motorin 86,50–89,75 · Benzin 95 84,20–87,20 · Benzin 98 88,00–91,50 · LPG 46,80–48,60 ·
+  Gaz Yağı 82,40–84,60 · Fuel Oil 80,50–82,50 (ortalama 79,37 ₺).
 - `03_SeedData.sql` idempotenttir (taze kurulumda 81 il / 93 istasyon / 558 fiyat üretir).
 - `07_SehirleriEkle.sql` aynı 81 il + 12 ek istasyon listesini **mevcut** bir `AkaryakitFiyatDB` veritabanına
   ekler; idempotenttir, transaction + TRY/CATCH kullanır ve mevcut istasyonlara, fiyatlara ve `FiyatLog`
-  kayıtlarına dokunmaz (ör. Shell Kadıköy / Motorin 56,50 ve LogId 1 korunur).
-- `08_FiyatAraliklari.sql` mevcut veritabanındaki fiyatları yukarıdaki güncel bantlara çeker; idempotenttir,
+  kayıtlarına dokunmaz.
+- `08_FiyatAraliklari.sql` mevcut veritabanındaki fiyatları kendi hedef bantlarına çeker; idempotenttir,
   `GuncellemeTarihi` ve `FiyatLog` kayıtlarını korur, toplu güncelleme sırasında log üretmemek için trigger'ı
   yalnız işlem süresince (transaction içinde) devre dışı bırakıp yeniden etkinleştirir.
+- `07_EskiKayitlar.sql` son 30 güne yayılmış geçmiş tarihli kayıtları ekler: **3, 7, 14, 21 ve 30 gün önce**
+  (her tarih için 5 kayıt). `FiyatKayitlari` üzerindeki `UQ_FiyatKayitlari_Istasyon_Yakit` UNIQUE kısıtı
+  bozulmaz; yeni istasyon/yakıt çifti eklenmez, seçilen 25 mevcut fiyat satırının yalnızca `GuncellemeTarihi`
+  değeri ilgili geçmiş güne taşınır (fiyat değerleri değişmez). Aynı 25 kayıt için `FiyatLog`'a
+  `Islem = N'Geçmiş Kayıt'` ile geçmiş tarihli eski → yeni fiyat kaydı yazılır. Idempotenttir; trigger
+  etkin kalır, fiyat değişmediği için ek log üretmez.
+- `07_EskiKayitlar.sql` sonrası mevcut DB: 93 istasyon, 81 il, **558 fiyat** (533 güncel + 25 geçmiş tarihli),
+  **585 `FiyatLog`** (560 mevcut + 25 `Geçmiş Kayıt`), ortalama **79,37 ₺**; UNIQUE kısıt ve trigger etkin.
 
 ## Ekran Görüntüleri
 
@@ -107,9 +122,9 @@ Görüntüler depo kökündeki [`docs/screenshots/`](../docs/screenshots) klasö
 |---|---|
 | ![Burdur filtresi](../docs/screenshots/03_gorunum_burdur.png) | ![SP / Log Özeti](../docs/screenshots/08_sp_log_ozeti.png) |
 
-| Fiyat Görünümü — Tarih Filtresi (22.12.2026, gün sonu dahil) |
-|---|
-| ![Tarih filtresi](../docs/screenshots/09_tarih_filtresi.png) |
+| Fiyat Görünümü — Tarih Filtresi (19.12.2026, 5 geçmiş kayıt) | SP / Log Özeti — Tarih Filtresi (19.12.2026, 5 kayıt) |
+|---|---|
+| ![Tarih filtresi](../docs/screenshots/09_tarih_filtresi.png) | ![Log tarih filtresi](../docs/screenshots/10_log_tarih_filtresi.png) |
 
 | Fiyat Değişimi — boş form | Fiyat Değişimi — seçili kayıt |
 |---|---|
@@ -143,6 +158,7 @@ AkaryakitFiyatOtomasyonu/
     05_Trigger.sql            -> trg_FiyatKayitlari_Kontrol (değişmedi)
     06_DemoLog.sql            -> Trigger'ı gösteren örnek güncelleme (1 log kaydı)
     07_SehirleriEkle.sql      -> Mevcut DB için idempotent 81 il + ek istasyon + fiyat ekleme
+    07_EskiKayitlar.sql       -> Son 30 güne yayılmış geçmiş tarihli fiyat/log kayıtları (idempotent)
     08_FiyatAraliklari.sql    -> Mevcut fiyatları güncel bantlara çeken tek seferlik/idempotent UPDATE
 ```
 
@@ -200,9 +216,18 @@ BACKUP DATABASE [AkaryakitFiyatDB]
   WITH INIT;
 ```
 
-`00_RunAll.sql` ve `06_DemoLog.sql` değişmedi; `07_SehirleriEkle.sql` ve `08_FiyatAraliklari.sql`
-`00_RunAll.sql`'e dahil değildir (taze kurulumda veriler ve yeni fiyat bantları zaten `03_SeedData.sql` ile gelir),
-bağımsız çalıştırılır.
+`00_RunAll.sql` ve `06_DemoLog.sql` değişmedi; `07_SehirleriEkle.sql`, `07_EskiKayitlar.sql` ve
+`08_FiyatAraliklari.sql` `00_RunAll.sql`'e dahil değildir (taze kurulumda veriler ve yeni fiyat bantları zaten
+`03_SeedData.sql` ile gelir), bağımsız çalıştırılır.
+
+Geçmiş tarihli kayıtları mevcut `AkaryakitFiyatDB` verisine eklemek için (opsiyonel, veriyi silmez):
+
+```bat
+cd AkaryakitFiyatOtomasyonu
+sqlcmd -S "." -E -C -I -f 65001 -b -d AkaryakitFiyatDB -i "Database\07_EskiKayitlar.sql"
+```
+
+Script idempotenttir; ikinci çalıştırmada mükerrer log üretmez, UNIQUE kısıtı ve trigger'ı korur.
 
 ## Çalıştırma
 
@@ -249,7 +274,7 @@ Farklı bir sunucu kullanılacaksa yalnızca `Data Source` değerini değiştirm
 | `sp_FiyatGuncelle` | `@FiyatId INT`, `@IstasyonId INT`, `@YakitId INT`, `@Fiyat DECIMAL(10,2)` | Doğrulamalar + güncelleme (trigger log yazar) |
 | `sp_FiyatSil` | `@FiyatId INT` | Seçili fiyat kaydını silme |
 | `sp_DashboardOzet` | — | KPI: istasyon, yakıt, ortalama fiyat, son güncelleme (global) |
-| `sp_LogOzeti` | — | Son 10 fiyat değişikliği (`FiyatLog` + istasyon/yakıt adları, global) |
+| `sp_LogOzeti` | `@BaslangicTarihi DATETIME2(0) = NULL`, `@BitisTarihi DATETIME2(0) = NULL` | Parametresiz çağrıda son 10 fiyat değişikliği (`FiyatLog` + istasyon/yakıt adları, `LogTarihi DESC, LogId DESC`); tarih parametresi verilirse `LogTarihi` seçilen aralıkta olan tüm kayıtlar (başlangıç günü başı, bitiş günü 23:59:59 dahil) |
 
 Tüm filtre parametreleri opsiyoneldir: `NULL`, boş metin veya `<= 0` gönderilirse filtre uygulanmaz;
 parametresiz eski çağrılarla geriye uyumludur. Filtreleme C# tarafında `RowFilter` ile değil,
@@ -287,8 +312,9 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 
 - **Fiyat Görünümü:** Şehir seçilince İstasyon ComboBox'ı `sp_IstasyonListele @Sehir` ile o şehre daralır;
   her filtre/arama/tarih değişiminde grid `sp_FiyatListele` parametreleriyle yeniden doldurulur ve sağ üstteki
-  sayaç (`558 kayıt`, `12 kayıt`, `1 kayıt` ...) güncellenir. Tarih Filtresi onay kutusu işaretliyken
-  Başlangıç Tarihi ve Bitiş Tarihi seçicileri etkinleşir; bitiş günü 23:59:59'a kadar dahil edilir.
+  sayaç (`558 kayıt`, `12 kayıt`, `5 kayıt` ...) güncellenir. Tarih Filtresi onay kutusu işaretliyken
+  Başlangıç Tarihi ve Bitiş Tarihi seçicileri etkinleşir; bitiş günü 23:59:59'a kadar dahil edilir ve
+  `07_EskiKayitlar.sql` ile 3/7/14/21/30 gün öncesine dağıtılan geçmiş tarihli kayıtlar da listelenir.
   KPI kartları ve log özeti tüm kayıtlar için global kalır. Temizle tüm filtreleri, aramayı ve tarih
   filtresini sıfırlar.
 - **Fiyat Değişimi — seçim:** İstasyon + yakıt seçilince `sp_FiyatListele` (`@IstasyonId`, `@YakitId`) ile
@@ -302,26 +328,34 @@ Bu sayede SP kuralları atlanıp doğrudan SQL ile eksi fiyat yazılsa bile veri
 - **Temizle:** Form alanlarını, ComboBox seçimlerini ve grid seçimini sıfırlar; veritabanına dokunmaz.
 - **Seçimsiz Güncelle/Sil:** "Önce listeden güncellenecek/silenecek fiyat kaydını seçin." uyarısı verilir;
   grid odak alsa bile boş seçim korunur, form kendiliğinden dolmaz.
-- **SP / Log Özeti:** Menüden açılır; son 10 `FiyatLog` kaydı `sp_LogOzeti` ile yüklenir. Kapat ile
-  Fiyat Görünümü'ne dönülür.
+- **SP / Log Özeti:** Menüden açılır; `Tarih Filtresi` kapalıyken `sp_LogOzeti` parametresiz çağrılıp son 10
+  `FiyatLog` kaydı gösterilir. Onay kutusu açılınca `Başlangıç Tarihi` / `Bitiş Tarihi` seçicileri etkinleşir,
+  `@BaslangicTarihi` / `@BitisTarihi` gönderilir ve seçilen aralıktaki tüm kayıtlar (bitiş günü 23:59:59 dahil)
+  en yeniden eskiye listelenir; onay kutusu kapanınca son 10 kayda dönülür. Kapat ile Fiyat Görünümü'ne dönülür.
 - **Hata yönetimi:** `Db.HataMesaji`, trigger/SP mesajlarını (50000–50099) doğrudan; UNIQUE, FK ve bağlantı
   hatalarını kullanıcı dostu metinlere çevirir.
 
 ## Test Durumu
 
 - Derleme: **0 hata, 0 uyarı**
-- Tema + tarih filtresi doğrulaması (`TemaShots`, .NET 4.8 WinForms): **30 kontrol başarılı, 0 hata**,
-  9 ekran görüntüsü yenilendi.
+- Tema + tarih filtresi / geçmiş kayıt doğrulaması (`TemaShots`, .NET 4.8 WinForms): **40 kontrol başarılı, 0 hata**,
+  10 ekran görüntüsü güncel (09 ve 10 dahil).
   - Form zemini `#F4F5F7`; kart, panel ve grid zeminleri beyaz; başlık/menü panelleri bordo `#8F0B23`.
   - Tablo başlıkları `#C8102E` kırmızı zemin + beyaz yazı (Görünüm, Değişim, FiyatLog, Özet).
   - Seçili satır `#FADCE4` açık pembe zemin + `#8F0B23` bordo yazı; alternatif satırlar `#FAF7F8`.
-  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 45 beyaz panel, 6 bordo panel.
+  - Sol menüde aktif ekran `#C8102E` / pasif ekranlar `#8F0B23`; 49 beyaz panel, 6 bordo panel.
   - **Fiyat Görünümü tarih filtresi:** `Tarih Filtresi` CheckBox'ı varsayılan kapalı ve tarih seçicileri
-    pasif; işaretlenince `Başlangıç Tarihi` / `Bitiş Tarihi` (`gg.aa.yyyy`) etkinleşir, seçilen gün aralığı
-    SP ile süzülür (gün sonu 23:59:59 dahil), veri olmayan aralık 0 kayıt döndürür, onay kutusu kapanınca
-    tüm kayıtlar gelir; `Temizle` tarih filtresini kapatır, alanları bugüne sıfırlar ve tüm kayıtları getirir.
-  - Testler salt okunur çalıştırıldı; veritabanına yazılmadı. Test anındaki mevcut veritabanı: 93 istasyon,
-    81 il, 558 fiyat (ortalama 79,37 ₺), 560 `FiyatLog` kaydı; `trg_FiyatKayitlari_Kontrol` etkin.
+    pasif; işaretlenince `Başlangıç Tarihi` / `Bitiş Tarihi` (`gg.aa.yyyy`) etkinleşir. Bugün (22.12.2026)
+    533 kayıt, 3 gün önce (19.12.2026) 5 geçmiş tarihli kayıt, son 30 günlük aralık 558 kayıt, veri olmayan
+    gün 0 kayıt döndürür; onay kutusu kapanınca tüm kayıtlar gelir; `Temizle` tarih filtresini kapatır,
+    alanları bugüne sıfırlar ve tüm kayıtları getirir.
+  - **SP / Log Özeti tarih filtresi:** Varsayılan kapalı ve seçiciler pasif, son 10 kayıt gelir. Açıkken
+    son 30 günlük varsayılan aralık 585 kaydı, 3 gün önce (19.12.2026) 5 geçmiş tarihli log kaydını listeler;
+    etiket aralığı ve kayıt sayısını gösterir; kapatılınca son 10 kayda döner.
+  - Testler salt okunur çalıştırıldı; veritabanına yazılmadı. `07_EskiKayitlar.sql` iki kez çalıştırılarak
+    idempotentliği doğrulandı. Test anındaki mevcut veritabanı: 93 istasyon, 81 il, 558 fiyat
+    (533 güncel + 25 geçmiş tarihli, ortalama 79,37 ₺), 585 `FiyatLog` (560 mevcut + 25 `Geçmiş Kayıt`);
+    `UQ_FiyatKayitlari_Istasyon_Yakit` ve `trg_FiyatKayitlari_Kontrol` etkin.
 - Önceki v1.1 işlevsel UI testleri (`UiTestUc`, üç ekranın tamamı): **154 kontrol başarılı, 0 hata**, 9 ekran görüntüsü,
   12 mesaj kutusu senaryosu (tema değişikliği yalnız renk/stil katmanını etkiler; SP/CRUD akışına dokunulmadı).
   - İlk yükleme: üç ekranın görünürlüğü, sol menü, bağlantı bilgisi, combolar (82 şehir / 94 istasyon / 7 yakıt),

@@ -70,6 +70,10 @@ namespace AkaryakitFiyatOtomasyonu
         // SP / Log Özeti
         private DataGridView _dgvLog;
         private Panel _pnlOzet;
+        private CheckBox _chkLogTarihFiltresi;
+        private DateTimePicker _dtpLogBaslangicTarihi;
+        private DateTimePicker _dtpLogBitisTarihi;
+        private Label _lblLogBilgi;
 
         // KPI ve durum şeridi
         private Label _lblKpi1Deger;
@@ -290,6 +294,21 @@ namespace AkaryakitFiyatOtomasyonu
             return Db.Listele("sp_FiyatListele", parametreler.ToArray());
         }
 
+        /// <summary>
+        /// FiyatLog özeti; parametre verilmezse son 10 kaydı (geriye uyumlu),
+        /// tarih verilirse seçilen aralıktaki tüm kayıtları döndürür.
+        /// </summary>
+        private DataTable LogTablosu(DateTime? baslangicTarihi = null, DateTime? bitisTarihi = null)
+        {
+            var parametreler = new List<SqlParameter>();
+            if (baslangicTarihi.HasValue)
+                parametreler.Add(Db.P("@BaslangicTarihi", baslangicTarihi.Value.Date));
+            if (bitisTarihi.HasValue)
+                parametreler.Add(Db.P("@BitisTarihi", bitisTarihi.Value.Date));
+
+            return Db.Listele("sp_LogOzeti", parametreler.ToArray());
+        }
+
         private void OzetYukle()
         {
             var dt = Db.Listele("sp_DashboardOzet");
@@ -316,13 +335,17 @@ namespace AkaryakitFiyatOtomasyonu
 
         private void LoglariYukle()
         {
-            var dt = Db.Listele("sp_LogOzeti");
+            var dt = LogTablosu();
 
             if (_dgvLog != null)
             {
                 _dgvLog.DataSource = dt;
                 _dgvLog.ClearSelection();
                 _dgvLog.CurrentCell = null;
+            }
+            if (_lblLogBilgi != null)
+            {
+                _lblLogBilgi.Text = "Son 10 fiyat değişikliği (FiyatLog) — trigger tarafından yazılır";
             }
 
             if (_dgvDLog != null)

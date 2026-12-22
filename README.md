@@ -24,17 +24,18 @@ MSSQL + C# WinForms (.NET Framework 4.8). Tüm veri işlemleri **Stored Procedur
 |---|---|
 | ![Fiyat Değişimi seçili](docs/screenshots/05_degisim_secili.png) | ![SP / Log Özeti](docs/screenshots/08_sp_log_ozeti.png) |
 
-| Fiyat Görünümü — Tarih Filtresi (gün sonu dahil) |
-|---|
-| ![Tarih filtresi](docs/screenshots/09_tarih_filtresi.png) |
+| Fiyat Görünümü — Tarih Filtresi (19.12.2026, 5 geçmiş kayıt) | SP / Log Özeti — Tarih Filtresi (19.12.2026, 5 kayıt) |
+|---|---|
+| ![Tarih filtresi](docs/screenshots/09_tarih_filtresi.png) | ![Log tarih filtresi](docs/screenshots/10_log_tarih_filtresi.png) |
 
 ## Veritabanı Özeti (`AkaryakitFiyatDB`)
 
 - **4 tablo:** `YakitTurleri`, `Istasyonlar`, `FiyatKayitlari`, `FiyatLog`
-- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, opsiyonel `@BaslangicTarihi`, `@BitisTarihi`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti`
+- **9 SP:** `sp_SehirListele`, `sp_IstasyonListele` (`@Sehir`), `sp_YakitListele`, `sp_FiyatListele` (`@Sehir`, `@IstasyonId`, `@YakitId`, `@Arama`, opsiyonel `@BaslangicTarihi`, `@BitisTarihi`), `sp_FiyatEkle`, `sp_FiyatGuncelle`, `sp_FiyatSil`, `sp_DashboardOzet`, `sp_LogOzeti` (opsiyonel `@BaslangicTarihi`, `@BitisTarihi`; parametresiz çağrıda son 10 kayıt)
 - **1 trigger:** `trg_FiyatKayitlari_Kontrol` — fiyat ≤ 0 engeli, UPDATE'te `FiyatLog` kaydı (değişmedi)
-- **Örnek veri:** 81 il, 93 istasyon (81 il merkezi + 12 ek istasyon), 6 yakıt, 558 fiyat kaydı
+- **Örnek veri:** 81 il, 93 istasyon (81 il merkezi + 12 ek istasyon), 6 yakıt, 558 fiyat kaydı (533 güncel + 25 geçmiş tarihli), 585 `FiyatLog` kaydı
 - **Mevcut veriyi koruma:** `IlleriEkle.cmd` (`04_StoredProcedures.sql` + `07_SehirleriEkle.sql` + `08_FiyatAraliklari.sql`, idempotent; istasyon, güncelleme tarihi ve logları korur, fiyatları güncel bantlara çeker)
+- **Geçmiş tarihli kayıtlar:** `Database/07_EskiKayitlar.sql` son 30 güne yayılmış 3, 7, 14, 21 ve 30 gün önceki kayıtları (her tarih için 5) ekler; idempotenttir, `FiyatKayitlari` UNIQUE kısıtını ve trigger'ı korur
 
 ## Veritabanı Özeti (`AkaryakitOtomasyonu`)
 

@@ -245,13 +245,23 @@ GO
 
 /* ------------------------------------------------------------
    Son 10 fiyat değişikliği (SP / Log Özeti ekranı ve alt şerit)
+   @BaslangicTarihi / @BitisTarihi verilirse LogTarihi bu aralıkta
+   olan tüm kayıtlar döner (bitiş günü 23:59:59 dahil). Parametresiz
+   eski çağrılar son 10 kaydı döndürmeye devam eder.
    ------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_LogOzeti
+    @BaslangicTarihi DATETIME2(0) = NULL,
+    @BitisTarihi     DATETIME2(0) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT TOP (10)
+    DECLARE @Adet INT = CASE
+        WHEN @BaslangicTarihi IS NULL AND @BitisTarihi IS NULL THEN 10
+        ELSE 2147483647
+    END;
+
+    SELECT TOP (@Adet)
            l.LogId,
            l.FiyatId,
            l.IstasyonId,
@@ -266,6 +276,8 @@ BEGIN
     FROM dbo.FiyatLog l
     LEFT JOIN dbo.Istasyonlar s ON s.IstasyonId = l.IstasyonId
     LEFT JOIN dbo.YakitTurleri y ON y.YakitId = l.YakitId
-    ORDER BY l.LogId DESC;
+    WHERE (@BaslangicTarihi IS NULL OR l.LogTarihi >= CAST(@BaslangicTarihi AS DATE))
+      AND (@BitisTarihi IS NULL OR l.LogTarihi < DATEADD(DAY, 1, CAST(@BitisTarihi AS DATE)))
+    ORDER BY l.LogTarihi DESC, l.LogId DESC;
 END;
 GO
